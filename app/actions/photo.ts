@@ -28,14 +28,20 @@ export async function uploadPhoto(
   const supabase = createAdminClient();
 
   // プロフィールを取得または作成して owner_id を確定
-  const { data: profile, error: profileError } = await supabase
+  let { data: profile } = await supabase
     .from("profiles")
-    .upsert({ clerk_user_id: userId }, { onConflict: "clerk_user_id" })
     .select("id")
-    .single();
+    .eq("clerk_user_id", userId)
+    .maybeSingle();
 
-  if (profileError || !profile) {
-    return { error: profileError?.message ?? "プロフィール取得に失敗しました" };
+  if (!profile) {
+    const { data: created, error: createError } = await supabase
+      .from("profiles")
+      .insert({ clerk_user_id: userId })
+      .select("id")
+      .single();
+    if (createError || !created) return { error: createError?.message ?? "プロフィール作成に失敗しました" };
+    profile = created;
   }
 
   // Storage にアップロード（photos バケット）

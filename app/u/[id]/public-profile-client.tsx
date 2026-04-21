@@ -50,6 +50,7 @@ export function PublicProfileClient({ profile, photos }: Props) {
             }}
             photos={photos}
             photoCount={profile.photo_count}
+            featuredPhotoUrl={profile.featured_photo_url ?? null}
           />
           {profile.bio && (
             <p className="max-w-xl whitespace-pre-wrap text-sm leading-relaxed text-[#b8b3ab]">

@@ -132,3 +132,50 @@ export function calendarIntensity(count: number): string {
   if (count <= 6) return "bg-[#d4b16a]/80";
   return "bg-[#d4b16a]";
 }
+
+// 月別投稿数（折れ線グラフ用）
+export function buildMonthlyData(
+  photos: { shot_at?: string | null; created_at: string }[],
+  months = 12,
+): { month: string; count: number }[] {
+  const now = new Date();
+  const buckets: { month: string; key: string; count: number }[] = [];
+
+  for (let i = months - 1; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    buckets.push({ month: `${d.getMonth() + 1}月`, key, count: 0 });
+  }
+
+  for (const p of photos) {
+    const key = (p.shot_at ?? p.created_at).slice(0, 7);
+    const b = buckets.find((x) => x.key === key);
+    if (b) b.count++;
+  }
+
+  return buckets.map(({ month, count }) => ({ month, count }));
+}
+
+// 時間帯 × 曜日ヒートマップ（7行×24列）
+export type TimeCell = { hour: number; weekday: number; count: number };
+
+export function buildTimeHeatmap(
+  photos: { shot_at?: string | null; created_at: string }[],
+): TimeCell[] {
+  const matrix: number[][] = Array.from({ length: 7 }, () => Array(24).fill(0));
+
+  for (const p of photos) {
+    const d = new Date(p.shot_at ?? p.created_at);
+    const hour = d.getHours();
+    const weekday = (d.getDay() + 6) % 7; // 0=月…6=日
+    matrix[weekday][hour]++;
+  }
+
+  const result: TimeCell[] = [];
+  for (let w = 0; w < 7; w++) {
+    for (let h = 0; h < 24; h++) {
+      result.push({ hour: h, weekday: w, count: matrix[w][h] });
+    }
+  }
+  return result;
+}

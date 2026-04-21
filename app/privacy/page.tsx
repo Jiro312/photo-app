@@ -1,0 +1,124 @@
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "プライバシーポリシー",
+  description: "Ichigo Ichie のプライバシーポリシー",
+};
+
+export default function PrivacyPage() {
+  return (
+    <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
+      <h1 className="mb-2 text-2xl font-bold text-[#f0ece8]">プライバシーポリシー</h1>
+      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年4月19日</p>
+
+      <div className="space-y-8 text-sm leading-7 text-[#b8b3ab]">
+        <Section title="1. 収集する情報">
+          <p>本サービスは以下の情報を収集します。</p>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-[#a8a39b]">
+            <li>
+              <span className="font-medium text-[#ccc8c0]">認証情報</span>
+              ：メールアドレス、氏名（Clerk 経由で収集・管理）
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">プロフィール情報</span>
+              ：表示名、ユーザーID、自己紹介文、アバター画像
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">写真データ</span>
+              ：アップロードされた画像ファイル
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">EXIFメタデータ</span>
+              ：撮影日時・カメラ機種・レンズ情報・露出値（F値・シャッタースピード・ISO）・
+              <span className="text-[#d4b16a]">GPS位置情報（含まれる場合）</span>
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">アクセスログ</span>
+              ：IPアドレス、ブラウザ情報（サービス改善目的）
+            </li>
+          </ul>
+        </Section>
+
+        <Section title="2. 情報の利用目的">
+          <ul className="list-inside list-disc space-y-1 text-[#a8a39b]">
+            <li>アカウントの認証・管理</li>
+            <li>写真ポートフォリオの表示・共有機能の提供</li>
+            <li>撮影DNA・分析機能の提供</li>
+            <li>サービスの改善・不正利用の防止</li>
+          </ul>
+        </Section>
+
+        <Section title="3. 位置情報について">
+          写真に含まれるGPS情報は、地図表示機能に使用されます。
+          公開設定の写真に付随するGPS情報は、他のユーザーからも閲覧可能になります。
+          位置情報を公開したくない場合は、アップロード前にEXIFデータを削除するか、
+          投稿を非公開に設定してください。
+        </Section>
+
+        <Section title="4. 第三者サービスへの提供">
+          <p>本サービスは以下の第三者サービスを利用しており、それぞれのプライバシーポリシーが適用されます。</p>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-[#a8a39b]">
+            <li>
+              <span className="font-medium text-[#ccc8c0]">Clerk</span>
+              ：認証・ユーザー管理（
+              <a href="https://clerk.com/privacy" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
+                プライバシーポリシー
+              </a>
+              ）
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">Supabase</span>
+              ：データベース・ファイルストレージ（
+              <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
+                プライバシーポリシー
+              </a>
+              ）
+            </li>
+          </ul>
+          <p className="mt-3">
+            運営者は収集した個人情報を、上記以外の第三者に販売・提供しません。
+            ただし法令に基づく開示要求がある場合を除きます。
+          </p>
+        </Section>
+
+        <Section title="5. データの保存・管理">
+          収集した情報はSupabaseのサーバー（米国・EU圏）に保存されます。
+          アカウントを削除した場合、登録情報および投稿データは削除されます
+          （Clerk上の認証情報はClerkのデータ保持ポリシーに従います）。
+        </Section>
+
+        <Section title="6. Cookie・ローカルストレージ">
+          本サービスはセッション維持のためにCookieを使用します。
+          ブラウザの設定でCookieを無効にすると、一部機能が利用できなくなる場合があります。
+        </Section>
+
+        <Section title="7. ユーザーの権利">
+          <ul className="list-inside list-disc space-y-1 text-[#a8a39b]">
+            <li>保有する個人情報の開示・訂正・削除を請求できます</li>
+            <li>投稿した写真はプロフィールページからいつでも削除できます</li>
+            <li>アカウントの削除は設定ページから行えます</li>
+          </ul>
+        </Section>
+
+        <Section title="8. ポリシーの変更">
+          本ポリシーは必要に応じて更新されることがあります。
+          重要な変更がある場合は、サービス内でお知らせします。
+          変更後も継続して本サービスを利用した場合、変更後のポリシーに同意したものとみなします。
+        </Section>
+
+        <Section title="9. お問い合わせ">
+          個人情報の取り扱いに関するお問い合わせは、サービス内のお問い合わせ窓口までご連絡ください。
+        </Section>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section>
+      <h2 className="mb-3 text-base font-semibold text-[#ece8e1]">{title}</h2>
+      <div className="text-[#b8b3ab]">{children}</div>
+    </section>
+  );
+}

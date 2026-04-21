@@ -1,8 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #0a0a0b;
+  --foreground: #ece8e1;
+  --muted: #8a8580;
+  --accent: #d4b16a;
+  --card: #121214;
+  --border: rgba(255,255,255,0.1);
 }
 
 @theme inline {
@@ -12,15 +16,101 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* ═══════════════════════════════════════
+   Perimetron Demo Theme
+   ─ ライト・ミニマリストスタイル
+   ═══════════════════════════════════════ */
+[data-theme="perimetron"] {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #0a0a0a;
+  --muted: #888888;
+  --accent: #0a0a0a;
+  --card: #f8f8f8;
+  --border: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="perimetron"] body {
+  background: #e8e8e8;
+  color: #0a0a0a;
+}
+
+/* メインレイアウト: サイドバーなし・上部ヘッダー分のオフセット */
+[data-theme="perimetron"] .main-layout {
+  padding-top: 60px !important;
+  padding-bottom: 0 !important;
+  margin-left: 0 !important;
+}
+
+/* マップコンテナ: ボーダーをライトに */
+[data-theme="perimetron"] .photo-map-container {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+}
+
+/* フォトグリッド: 空状態ボーダー */
+[data-theme="perimetron"] .photo-empty-state {
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  color: #888888 !important;
+}
+
+/* 写真枚数カウンター */
+[data-theme="perimetron"] .photo-count-label {
+  color: #888888 !important;
+}
+
+/* フォター */
+[data-theme="perimetron"] .site-footer {
+  background: #ffffff !important;
+  border-color: rgba(0, 0, 0, 0.1) !important;
+  color: #aaaaaa !important;
+}
+
+[data-theme="perimetron"] .site-footer a:hover {
+  color: #0a0a0a !important;
+}
+
+/* ── Profile card shimmer ── */
+@keyframes card-shimmer {
+  0%   { transform: translateX(-150%) skewX(-15deg); }
+  100% { transform: translateX(300%)  skewX(-15deg); }
+}
+.animate-card-shimmer {
+  animation: card-shimmer 5s ease-in-out infinite;
+}
+
+/* ── Mapbox コントロール - ダークテーマ ── */
+.mapboxgl-ctrl-group {
+  background: #0a0a0b !important;
+  border: 2px solid rgba(255, 255, 255, 0.1) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+.mapboxgl-ctrl-group button {
+  background: transparent !important;
+  border-radius: 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+  width: 32px !important;
+  height: 32px !important;
+}
+.mapboxgl-ctrl-group button:last-child {
+  border-bottom: none !important;
+}
+.mapboxgl-ctrl-group button:hover {
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+.mapboxgl-ctrl-icon {
+  filter: invert(1) opacity(0.6);
+}
+.mapboxgl-ctrl-group button:hover .mapboxgl-ctrl-icon {
+  filter: invert(1) opacity(1);
+}
+.mapboxgl-ctrl-geolocate-active .mapboxgl-ctrl-icon,
+.mapboxgl-ctrl-geolocate-background .mapboxgl-ctrl-icon {
+  filter: invert(1) opacity(1);
 }

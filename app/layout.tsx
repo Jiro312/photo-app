@@ -35,7 +35,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      appearance={{ layout: { applicationName: "Ichigo Ichie" } }}
+    >
       <html
         lang="ja"
         className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}

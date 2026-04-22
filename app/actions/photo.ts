@@ -59,8 +59,6 @@ export async function uploadPhoto(
   }
 
   // photos テーブルにレコード挿入
-  const gpsLat = parseFloat_(formData.get("gpsLat") as string);
-  const gpsLng = parseFloat_(formData.get("gpsLng") as string);
   const shotAtRaw = formData.get("shotAt") as string | null;
   const shot_at = shotAtRaw ? new Date(shotAtRaw).toISOString() : null;
 
@@ -77,8 +75,8 @@ export async function uploadPhoto(
     iso: parseInt_(formData.get("iso") as string),
     focal_length_mm: parseInt_(formData.get("focalLength") as string),
     shot_at,
-    gps_lat: gpsLat,
-    gps_lng: gpsLng,
+    gps_lat: null,
+    gps_lng: null,
     width:  parseInt_(formData.get("width")  as string),
     height: parseInt_(formData.get("height") as string),
   });

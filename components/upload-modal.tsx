@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  X, ImagePlus, Loader2, MapPin, CheckCircle, Trash2, ChevronDown, ChevronUp,
+  X, ImagePlus, Loader2, CheckCircle, Trash2, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { uploadPhoto } from "@/app/actions/photo";
 import { UpgradeModal } from "@/components/upgrade-modal";
@@ -11,6 +11,7 @@ const MAX_FREE_BYTES = 10 * 1024 * 1024;
 const TARGET_BYTES = 1.5 * 1024 * 1024;
 const MAX_LONG_EDGE = 1920;
 const MAX_ITEMS = 5;
+
 // ── Types ────────────────────────────────────────────────────
 type ExifFields = {
   make: string; model: string; fNumber: string;
@@ -20,8 +21,7 @@ const EMPTY_FIELDS: ExifFields = {
   make: "", model: "", fNumber: "", shutter: "", iso: "", focalLength: "",
 };
 
-type GpsResult = { lat: number | null; lng: number | null };
-type ExifResult = { fields: Partial<ExifFields>; gps: GpsResult; shotAt: string | null };
+type ExifResult = { fields: Partial<ExifFields>; shotAt: string | null };
 type ItemStatus = "processing" | "ready" | "uploading" | "done" | "error";
 
 type UploadItem = {
@@ -32,10 +32,6 @@ type UploadItem = {
   title: string;
   fields: ExifFields;
   shotAt: string | null;
-  gpsLat: number | null;
-  gpsLng: number | null;
-  hasExifGps: boolean;
-  showMapPicker: boolean;
   showExifEdit: boolean;
   sizeAlert: boolean;
   status: ItemStatus;
@@ -54,19 +50,14 @@ function rationalToNumber(v: unknown): number | undefined {
 async function extractExif(file: File): Promise<ExifResult> {
   try {
     const exifr = (await import("exifr")).default;
-    const raw = await exifr.parse(file, { reviveValues: true, mergeOutput: true, gps: true });
-    if (!raw || typeof raw !== "object") return { fields: {}, gps: { lat: null, lng: null }, shotAt: null };
+    const raw = await exifr.parse(file, { reviveValues: true, mergeOutput: true, gps: false });
+    if (!raw || typeof raw !== "object") return { fields: {}, shotAt: null };
     const r = raw as Record<string, unknown>;
 
     const fNum = rationalToNumber(r.FNumber);
     const shutterSec = rationalToNumber(r.ExposureTime);
     const focalMm = rationalToNumber(r.FocalLength) ?? rationalToNumber(r.FocalLengthIn35mmFormat);
     const isoRaw = r.ISO ?? r.ISOSpeedRatings;
-
-    const lat = typeof r.latitude === "number" ? r.latitude
-      : typeof r.GPSLatitude === "number" ? r.GPSLatitude : null;
-    const lng = typeof r.longitude === "number" ? r.longitude
-      : typeof r.GPSLongitude === "number" ? r.GPSLongitude : null;
 
     const shotAt = r.DateTimeOriginal instanceof Date
       ? r.DateTimeOriginal.toISOString()
@@ -90,11 +81,10 @@ async function extractExif(file: File): Promise<ExifResult> {
             : "",
         focalLength: focalMm != null ? `${Math.round(focalMm)}` : "",
       },
-      gps: { lat, lng },
       shotAt,
     };
   } catch {
-    return { fields: {}, gps: { lat: null, lng: null }, shotAt: null } satisfies ExifResult;
+    return { fields: {}, shotAt: null };
   }
 }
 
@@ -181,52 +171,6 @@ function exifSummary(fields: ExifFields): string {
   ].filter(Boolean).join("  ");
 }
 
-// ── GPS Picker ───────────────────────────────────────────────
-function GpsPicker({
-  lat, lng, onChange,
-}: {
-  lat: number | null; lng: number | null;
-  onChange: (lat: number | null, lng: number | null) => void;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5">
-      <div className="flex gap-2">
-        <div className="flex flex-1 flex-col gap-0.5">
-          <label className="text-[9px] uppercase tracking-widest text-[#7a756d]">緯度</label>
-          <input
-            type="number"
-            step="any"
-            value={lat ?? ""}
-            onChange={(e) => {
-              const v = e.target.value === "" ? null : Number(e.target.value);
-              onChange(v, lng);
-            }}
-            placeholder="35.68950"
-            className="rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
-          />
-        </div>
-        <div className="flex flex-1 flex-col gap-0.5">
-          <label className="text-[9px] uppercase tracking-widest text-[#7a756d]">経度</label>
-          <input
-            type="number"
-            step="any"
-            value={lng ?? ""}
-            onChange={(e) => {
-              const v = e.target.value === "" ? null : Number(e.target.value);
-              onChange(lat, v);
-            }}
-            placeholder="139.69171"
-            className="rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
-          />
-        </div>
-      </div>
-      <p className="text-[10px] text-[#7a756d]">
-        {lat != null && lng != null ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "緯度・経度を手動入力"}
-      </p>
-    </div>
-  );
-}
-
 // ── Modal ────────────────────────────────────────────────────
 type Props = { open: boolean; onClose: () => void };
 
@@ -278,17 +222,12 @@ export function UploadModal({ open, onClose }: Props) {
         title: "",
         fields: EMPTY_FIELDS,
         shotAt: null,
-        gpsLat: null,
-        gpsLng: null,
-        hasExifGps: false,
-        showMapPicker: false,
         showExifEdit: false,
         sizeAlert: file.size > MAX_FREE_BYTES,
         status: "processing" as ItemStatus,
         error: null,
       }));
 
-      // 非同期処理を開始（setItems外で）
       Promise.all(newItems.map(async (item) => {
         try {
           const [{ previewUrl, uploadBlob }, exif] = await Promise.all([
@@ -296,17 +235,12 @@ export function UploadModal({ open, onClose }: Props) {
             extractExif(item.file),
           ]);
           previewUrlsRef.current.set(item.id, previewUrl);
-          const hasGps = exif.gps.lat != null && exif.gps.lng != null;
           setItems((s) => s.map((it) => it.id !== item.id ? it : {
             ...it,
             preview: previewUrl,
             uploadBlob,
             fields: { ...EMPTY_FIELDS, ...exif.fields },
             shotAt: exif.shotAt,
-            gpsLat: exif.gps.lat,
-            gpsLng: exif.gps.lng,
-            hasExifGps: hasGps,
-            showMapPicker: !hasGps,
             status: "ready",
           }));
         } catch {
@@ -350,8 +284,6 @@ export function UploadModal({ open, onClose }: Props) {
         fd.append("iso", item.fields.iso);
         fd.append("focalLength", item.fields.focalLength);
         if (item.shotAt) fd.append("shotAt", item.shotAt);
-        if (item.gpsLat != null) fd.append("gpsLat", String(item.gpsLat));
-        if (item.gpsLng != null) fd.append("gpsLng", String(item.gpsLng));
 
         const result = await uploadPhoto(fd);
         if (result.error?.includes("Proプランへのアップグレードが必要")) {
@@ -381,12 +313,7 @@ export function UploadModal({ open, onClose }: Props) {
   if (!open) return null;
 
   if (showUpgrade) {
-    return (
-      <UpgradeModal
-        open
-        onClose={() => setShowUpgrade(false)}
-      />
-    );
+    return <UpgradeModal open onClose={() => setShowUpgrade(false)} />;
   }
 
   const anyBusy = items.some((it) => it.status === "processing" || it.status === "uploading");
@@ -489,57 +416,21 @@ export function UploadModal({ open, onClose }: Props) {
                       </p>
                     )}
 
-                    {/* GPS / EXIF 編集トグル */}
+                    {/* EXIF 編集トグル */}
                     {item.status === "ready" && (
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                        {item.hasExifGps && !item.showMapPicker ? (
-                          <span className="flex items-center gap-1 text-[10px] text-[#7a756d]">
-                            <CheckCircle className="h-3 w-3 text-green-500" />
-                            GPS取得済み
-                            <button
-                              type="button"
-                              onClick={() => updateItem(item.id, { showMapPicker: true })}
-                              className="ml-1 underline hover:text-[#ece8e1]"
-                            >
-                              変更
-                            </button>
-                          </span>
-                        ) : !item.showMapPicker ? (
-                          <button
-                            type="button"
-                            onClick={() => updateItem(item.id, { showMapPicker: true })}
-                            className="flex items-center gap-1 text-[10px] text-[#7a756d] hover:text-[#ece8e1]"
-                          >
-                            <MapPin className="h-3 w-3" />
-                            撮影場所を指定
-                            <ChevronDown className="h-3 w-3" />
-                          </button>
-                        ) : null}
-                        <button
-                          type="button"
-                          onClick={() => updateItem(item.id, { showExifEdit: !item.showExifEdit })}
-                          className="flex items-center gap-1 text-[10px] text-[#7a756d] hover:text-[#ece8e1]"
-                        >
-                          {item.showExifEdit ? "EXIFを閉じる" : "EXIFを編集"}
-                          {item.showExifEdit
-                            ? <ChevronUp className="h-3 w-3" />
-                            : <ChevronDown className="h-3 w-3" />}
-                        </button>
-                      </div>
+                      <button
+                        type="button"
+                        onClick={() => updateItem(item.id, { showExifEdit: !item.showExifEdit })}
+                        className="flex items-center gap-1 text-[10px] text-[#7a756d] hover:text-[#ece8e1] w-fit"
+                      >
+                        {item.showExifEdit ? "EXIFを閉じる" : "EXIFを編集"}
+                        {item.showExifEdit
+                          ? <ChevronUp className="h-3 w-3" />
+                          : <ChevronDown className="h-3 w-3" />}
+                      </button>
                     )}
                   </div>
                 </div>
-
-                {/* GPS ピッカー */}
-                {item.showMapPicker && item.status === "ready" && (
-                  <div className="border-t border-white/10 px-3 pb-3 pt-2">
-                    <GpsPicker
-                      lat={item.gpsLat}
-                      lng={item.gpsLng}
-                      onChange={(lat, lng) => updateItem(item.id, { gpsLat: lat, gpsLng: lng })}
-                    />
-                  </div>
-                )}
 
                 {/* EXIF 編集 */}
                 {item.showExifEdit && item.status === "ready" && (

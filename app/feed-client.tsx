@@ -87,11 +87,14 @@ function FeedSlide({
 
   return (
     <div className="feed-slide flex flex-col items-center justify-center gap-4 px-4 py-6">
-      {/* Floating polaroid card */}
-      <div className="w-full max-w-sm rounded-3xl bg-white px-4 pb-5 pt-4 shadow-2xl">
+      {/* Polaroid card */}
+      <div className="w-full max-w-sm bg-white px-3 pb-4 pt-3 shadow-2xl">
         <div
-          className="relative w-full overflow-hidden rounded-2xl bg-[#e8e4df]"
-          style={{ height: "min(58dvh, 440px)" }}
+          className="relative w-full overflow-hidden bg-[#e8e4df]"
+          style={{
+            aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : "3 / 4",
+            maxHeight: "min(60dvh, 460px)",
+          }}
         >
           {photo.imageUrl ? (
             <Image
@@ -99,14 +102,14 @@ function FeedSlide({
               alt={photo.title ?? "photo"}
               fill
               sizes="(min-width: 640px) 384px, 90vw"
-              className="object-contain"
+              className="object-cover"
               priority={false}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
           )}
         </div>
-        <div className="mt-3 px-1 text-center">
+        <div className="mt-2 px-1 text-center">
           {photo.title && (
             <p className="truncate text-sm font-medium text-[#333]">{photo.title}</p>
           )}

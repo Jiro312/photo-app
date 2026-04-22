@@ -79,16 +79,13 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
             key={photo.id}
             type="button"
             onClick={() => {
-              if (hovered) {
-                onOpen(i);
-              } else if (expanded) {
+              if (expanded) {
                 onOpen(i);
                 setExpanded(false);
-              } else {
-                setExpanded(true);
               }
             }}
             onMouseEnter={() => { if (photo.imageUrl) { const img = new window.Image(); img.src = photo.imageUrl; } }}
+            onMouseUp={() => { if (hovered) { onOpen(i); } }}
             className="absolute inset-x-0 top-0 mx-auto rounded-xl bg-white shadow-md"
             style={{ width: cardW, zIndex: i, transformOrigin: "50% 95%", transform: getStackTransform(i, n, isOpen), transition: "transform 0.35s cubic-bezier(0.34,1.4,0.64,1)" }}
           >
@@ -102,6 +99,12 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
             </div>
           </button>
         ))}
+        {!expanded && (
+          <div
+            className="absolute inset-0 z-[100] cursor-pointer"
+            onClick={() => setExpanded(true)}
+          />
+        )}
       </div>
       <div className="relative z-10 text-center">
         <p className="max-w-[150px] truncate text-xs font-medium text-[#ece8e1]">{album.cameraModel}</p>

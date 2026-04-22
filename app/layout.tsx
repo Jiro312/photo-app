@@ -64,7 +64,7 @@ export default function RootLayout({
         <body className="bg-[#0a0a0b] text-[#ece8e1]">
           <SwRegister />
           <SiteHeader />
-          <div className="main-layout flex min-h-screen flex-col pt-[44px] pb-[49px] md:pt-0 md:pb-0 md:ml-[72px]">
+          <div className="main-layout flex min-h-screen flex-col md:pt-0 md:pb-0 md:ml-[72px]" style={{ paddingTop: "calc(44px + env(safe-area-inset-top))", paddingBottom: "calc(49px + env(safe-area-inset-bottom))" }}>
             <main className="flex-1">{children}</main>
             <SiteFooter />
           </div>

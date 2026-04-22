@@ -55,13 +55,17 @@ export function SiteHeader() {
       <UpgradeModal open={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
 
       {/* Mobile: Top header */}
-      <header className="fixed inset-x-0 top-0 z-50 flex h-[44px] items-center justify-center border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden">
-        <span className="text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-dancing)" }}>Ichigo Ichie</span>
+      <header
+        className="fixed inset-x-0 top-0 z-50 flex items-end justify-center border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden"
+        style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(44px + env(safe-area-inset-top))" }}
+      >
+        <span className="pb-2 text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-dancing)" }}>Ichigo Ichie</span>
       </header>
 
       {/* Mobile: Bottom nav */}
       <nav
-        className="fixed inset-x-0 bottom-0 z-50 flex h-[49px] items-center justify-around border-t border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-50 flex items-center justify-around border-t border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md md:hidden"
+        style={{ paddingBottom: "env(safe-area-inset-bottom)", height: "calc(49px + env(safe-area-inset-bottom))" }}
         aria-label="メイン"
       >
         {navLinks.map(({ href, label, Icon }) => {

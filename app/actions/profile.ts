@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase-server";
+import { uploadToR2 } from "@/lib/r2";
 
 export type ProfilePhoto = {
   id: string;
@@ -120,18 +121,17 @@ export async function uploadAvatar(formData: FormData): Promise<{ url?: string; 
   if (!file || file.size === 0) return { error: "ファイルが選択されていません" };
 
   const ext = file.name.split(".").pop() ?? "jpg";
-  const path = `${userId}/avatar.${ext}`;
+  const key = `avatars/${userId}/avatar.${ext}`;
   const bytes = await file.arrayBuffer();
 
-  const supabase = createAdminClient();
-  const { error } = await supabase.storage
-    .from("avatars")
-    .upload(path, bytes, { contentType: file.type, upsert: true });
+  let url: string;
+  try {
+    url = await uploadToR2(key, bytes, file.type);
+  } catch (e) {
+    return { error: `R2アップロードエラー: ${e instanceof Error ? e.message : String(e)}` };
+  }
 
-  if (error) return { error: error.message };
-
-  const { data } = supabase.storage.from("avatars").getPublicUrl(path);
-  return { url: `${data.publicUrl}?t=${Date.now()}` };
+  return { url: `${url}?t=${Date.now()}` };
 }
 
 export type PublicProfile = ProfileRow & { photo_count: number };

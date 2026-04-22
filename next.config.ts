@@ -24,6 +24,10 @@ const nextConfig: NextConfig = {
         hostname: "alerduzhyermzqoqysne.supabase.co",
         pathname: "/storage/v1/object/public/**",
       },
+      {
+        protocol: "https",
+        hostname: new URL(process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://example.com").hostname,
+      },
     ],
   },
 };

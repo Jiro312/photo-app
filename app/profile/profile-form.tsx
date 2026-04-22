@@ -364,15 +364,14 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
   const [hovered, setHovered] = useState(false);
   const cards = album.photos.slice(0, STACK_MAX);
   const n = cards.length;
-  const top = cards[n - 1];
   const innerW = cardW - 16;
-  const innerH = normalizedH(innerW, top.width, top.height);
+  const maxInnerH = Math.max(...cards.map((p) => normalizedH(innerW, p.width, p.height)));
 
   return (
     <div className="flex flex-col items-center gap-3">
       <div
-        className="relative"
-        style={{ width: cardW, height: 8 + innerH + 12 }}
+        className="relative z-0"
+        style={{ width: cardW, height: 8 + maxInnerH + 12 }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
@@ -396,7 +395,7 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
           </button>
         ))}
       </div>
-      <div className="text-center">
+      <div className="relative z-10 text-center">
         <p className="max-w-[150px] truncate text-xs font-medium text-[#ece8e1]">{album.cameraModel}</p>
         <p className="text-[10px] text-[#7a756d]">{album.photos.length} 枚</p>
       </div>
@@ -694,7 +693,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange }: {
   featuredId?: string | null;
   onFeaturedChange?: (id: string | null) => void;
 }) {
-  const [view, setView] = useState<"album" | "grid">("album");
+  const [view, setView] = useState<"album" | "grid">("grid");
   const [lbAlbum, setLbAlbum] = useState<LightboxPhoto[]>([]);
   const [lbIndex, setLbIndex] = useState<number | null>(null);
   const cardW = useCardWidth();
@@ -740,19 +739,19 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange }: {
         <div className="inline-flex rounded-xl border border-white/10 bg-[#121214] p-1 gap-1">
           <button
             type="button"
-            onClick={() => setView("album")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === "album" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
-          >
-            <LibraryBig className="h-3.5 w-3.5" />
-            アルバム
-          </button>
-          <button
-            type="button"
             onClick={() => setView("grid")}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === "grid" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
             一覧
+          </button>
+          <button
+            type="button"
+            onClick={() => setView("album")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === "album" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+          >
+            <LibraryBig className="h-3.5 w-3.5" />
+            アルバム
           </button>
         </div>
       </div>

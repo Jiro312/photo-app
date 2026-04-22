@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="mb-2 text-2xl font-bold text-[#f0ece8]">プライバシーポリシー</h1>
-      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年4月19日</p>
+      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年4月22日</p>
 
       <div className="space-y-8 text-sm leading-7 text-[#b8b3ab]">
         <Section title="1. 収集する情報">
@@ -68,8 +68,16 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">Supabase</span>
-              ：データベース・ファイルストレージ（
+              ：データベース（ユーザー情報・写真メタデータの管理）（
               <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
+                プライバシーポリシー
+              </a>
+              ）
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">Cloudflare R2</span>
+              ：画像ファイルの保存・配信（
+              <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
                 プライバシーポリシー
               </a>
               ）
@@ -82,9 +90,21 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="5. データの保存・管理">
-          収集した情報はSupabaseのサーバー（米国・EU圏）に保存されます。
-          アカウントを削除した場合、登録情報および投稿データは削除されます
-          （Clerk上の認証情報はClerkのデータ保持ポリシーに従います）。
+          <p>収集した情報は以下のように保管されます。</p>
+          <ul className="mt-2 list-inside list-disc space-y-1 text-[#a8a39b]">
+            <li>
+              <span className="font-medium text-[#ccc8c0]">ユーザー情報・写真メタデータ</span>
+              ：Supabase（米国）のデータベースに保存
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">画像ファイル・アバター画像</span>
+              ：Cloudflare R2（Cloudflareのグローバルネットワーク）に保存・配信
+            </li>
+          </ul>
+          <p className="mt-3">
+            アカウントを削除した場合、登録情報および投稿データは削除されます
+            （Clerk上の認証情報はClerkのデータ保持ポリシーに従います）。
+          </p>
         </Section>
 
         <Section title="6. Cookie・ローカルストレージ">

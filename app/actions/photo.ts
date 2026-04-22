@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase-server";
+import { uploadToR2 } from "@/lib/r2";
 
 function parseFloat_(s: string | null | undefined): number | null {
   if (!s) return null;
@@ -44,18 +45,18 @@ export async function uploadPhoto(
     profile = created;
   }
 
-  // Storage にアップロード（photos バケット）
+  // R2 にアップロード
   const mimeType = (formData.get("mimeType") as string | null) || "image/webp";
   const ext = mimeType === "image/jpeg" ? "jpg" : "webp";
-  const path = `${userId}/${Date.now()}.${ext}`;
+  const path = `photos/${userId}/${Date.now()}.${ext}`;
   const bytes = await file.arrayBuffer();
-  const { error: storageError } = await supabase.storage
-    .from("photos")
-    .upload(path, bytes, { contentType: mimeType, upsert: false });
 
-  if (storageError) return { error: storageError.message };
-
-  const { data: publicData } = supabase.storage.from("photos").getPublicUrl(path);
+  let publicUrl: string;
+  try {
+    publicUrl = await uploadToR2(path, bytes, mimeType);
+  } catch (e) {
+    return { error: `R2アップロードエラー: ${e instanceof Error ? e.message : String(e)}` };
+  }
 
   // photos テーブルにレコード挿入
   const gpsLat = parseFloat_(formData.get("gpsLat") as string);
@@ -68,7 +69,7 @@ export async function uploadPhoto(
     title: (formData.get("title") as string).trim() || null,
     description: (formData.get("description") as string).trim() || null,
     storage_path: path,
-    cdn_url: publicData.publicUrl,
+    cdn_url: publicUrl,
     camera_make: (formData.get("make") as string).trim() || null,
     camera_model: (formData.get("model") as string).trim() || null,
     f_number: parseFloat_((formData.get("fNumber") as string).replace("f/", "")),

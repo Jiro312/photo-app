@@ -18,6 +18,9 @@ export type SearchPhoto = {
   focal_length_mm: number | null;
   width: number | null;
   height: number | null;
+  posterName: string | null;
+  posterAvatarUrl: string | null;
+  posterId: string | null;
 };
 
 type Filters = {
@@ -91,6 +94,9 @@ export function SearchClient({ photos }: { photos: SearchPhoto[] }) {
     specs: buildSpecs(p),
     width: p.width,
     height: p.height,
+    posterName: p.posterName,
+    posterAvatarUrl: p.posterAvatarUrl,
+    posterId: p.posterId,
   })), [results]);
 
   const lbPrev  = useCallback(() => setLightboxIndex((i) => (i != null && i > 0 ? i - 1 : i)), []);

@@ -2,8 +2,20 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Eye, EyeOff, Loader2, MoreHorizontal, Pencil, Trash2, X } from "lucide-react";
 import { PolaroidCaption } from "@/components/polaroid-caption";
+
+function PosterAvatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
+  if (avatarUrl) {
+    return <Image src={avatarUrl} alt={name} width={18} height={18} className="rounded-full object-cover" />;
+  }
+  return (
+    <span className="flex h-[18px] w-[18px] items-center justify-center rounded-full bg-[#e8e4df] text-[9px] font-medium text-[#555]">
+      {name.charAt(0).toUpperCase()}
+    </span>
+  );
+}
 
 // 3:4 基準カード(480px)での画像高さを全写真の統一高さとする
 const CARD_PAD_H = 24; // p-3 × 2
@@ -46,6 +58,9 @@ export type LightboxPhoto = {
   isPublic?: boolean;
   width?: number | null;
   height?: number | null;
+  posterName?: string | null;
+  posterAvatarUrl?: string | null;
+  posterId?: string | null;
 };
 
 type Props = {
@@ -284,6 +299,25 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
               <p className="text-center text-sm font-medium text-[#333]">{p.title}</p>
             )}
             <PolaroidCaption model={p.camera_model} specs={p.specs} size="md" />
+            {p.posterName && (
+              <div className="mt-1.5 border-t border-black/8 pt-1.5 w-full flex justify-center">
+                {p.posterId ? (
+                  <Link
+                    href={`/u/${p.posterId}`}
+                    onClick={(e) => e.stopPropagation()}
+                    className="flex items-center gap-1.5 rounded-full px-2 py-0.5 transition hover:bg-black/5"
+                  >
+                    <PosterAvatar name={p.posterName} avatarUrl={p.posterAvatarUrl ?? null} />
+                    <span className="text-[11px] text-[#666]">{p.posterName}</span>
+                  </Link>
+                ) : (
+                  <div className="flex items-center gap-1.5 px-2 py-0.5">
+                    <PosterAvatar name={p.posterName} avatarUrl={p.posterAvatarUrl ?? null} />
+                    <span className="text-[11px] text-[#666]">{p.posterName}</span>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
 

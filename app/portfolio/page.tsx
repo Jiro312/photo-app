@@ -20,31 +20,57 @@ export default async function PortfolioPage() {
 
   try {
     const supabase = createAdminClient();
-    const { data } = await supabase
+    const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+    const { data, error } = await supabase
       .from("photos")
-      .select("id, title, cdn_url, storage_path, camera_make, camera_model, f_number, shutter_speed, iso, focal_length_mm, width, height")
+      .select("id, title, cdn_url, storage_path, camera_make, camera_model, f_number, shutter_speed, iso, focal_length_mm, width, height, owner_id")
       .eq("is_public", true);
 
+    if (error) throw error;
+
     if (data) {
-      const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      photos = shuffle(data.map((p) => ({
-        id: p.id as string,
-        title: p.title as string | null,
-        imageUrl:
-          (p.cdn_url as string | null) ??
-          (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null),
-        camera_make: p.camera_make as string | null,
-        camera_model: p.camera_model as string | null,
-        f_number: p.f_number as number | null,
-        shutter_speed: p.shutter_speed as string | null,
-        iso: p.iso as number | null,
-        focal_length_mm: p.focal_length_mm as number | null,
-        width: p.width as number | null,
-        height: p.height as number | null,
-      })));
+      // owner_id 一覧でプロフィールを一括取得
+      const ownerIds = [...new Set(data.map((p) => p.owner_id as string).filter(Boolean))];
+      const profileMap = new Map<string, { username: string | null; display_name: string | null; avatar_url: string | null }>();
+
+      if (ownerIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, username, display_name, avatar_url")
+          .in("id", ownerIds);
+        if (profiles) {
+          for (const pr of profiles) {
+            profileMap.set(pr.id as string, { username: pr.username as string | null, display_name: pr.display_name as string | null, avatar_url: pr.avatar_url as string | null });
+          }
+        }
+      }
+
+      photos = shuffle(data.map((p) => {
+        const ownerId = p.owner_id as string;
+        const profile = profileMap.get(ownerId) ?? null;
+        return {
+          id: p.id as string,
+          title: p.title as string | null,
+          imageUrl:
+            (p.cdn_url as string | null) ??
+            (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null),
+          camera_make: p.camera_make as string | null,
+          camera_model: p.camera_model as string | null,
+          f_number: p.f_number as number | null,
+          shutter_speed: p.shutter_speed as string | null,
+          iso: p.iso as number | null,
+          focal_length_mm: p.focal_length_mm as number | null,
+          width: p.width as number | null,
+          height: p.height as number | null,
+          posterName: profile?.display_name ?? profile?.username ?? null,
+          posterAvatarUrl: profile?.avatar_url ?? null,
+          posterId: ownerId,
+        };
+      }));
     }
-  } catch {
-    // Supabase 未設定の場合は空配列
+  } catch (err) {
+    console.error("portfolio fetch error:", err);
   }
 
   return <SearchClient photos={photos} />;

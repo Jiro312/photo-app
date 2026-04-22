@@ -228,7 +228,7 @@ export function ProfileCard({ profile, photos, photoCount, featuredPhotoUrl }: P
           {handle}
         </p>
         <p className="font-mono text-[8px] uppercase tracking-widest text-white/20 sm:text-[9px]">
-          Ichigo Ichie
+          P1cks
         </p>
       </div>
     </div>

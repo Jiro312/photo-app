@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "利用規約",
-  description: "Ichigo Ichie の利用規約",
+  description: "P1cks の利用規約",
 };
 
 export default function TermsPage() {
@@ -13,7 +13,7 @@ export default function TermsPage() {
 
       <div className="space-y-8 text-sm leading-7 text-[#b8b3ab]">
         <Section title="第1条（適用）">
-          本利用規約（以下「本規約」）は、Ichigo Ichie（以下「本サービス」）の利用に関する条件を定めるものです。
+          本利用規約（以下「本規約」）は、P1cks（以下「本サービス」）の利用に関する条件を定めるものです。
           ユーザーは本規約に同意した上で本サービスを利用するものとします。
         </Section>
 

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "プライバシーポリシー",
-  description: "Ichigo Ichie のプライバシーポリシー",
+  description: "P1cks のプライバシーポリシー",
 };
 
 export default function PrivacyPage() {

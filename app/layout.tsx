@@ -39,15 +39,15 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   title: {
-    default: "Ichigo Ichie — 写真とデータ解析",
-    template: "%s — Ichigo Ichie",
+    default: "P1cks — 写真とデータ解析",
+    template: "%s — P1cks",
   },
   description: "一期一会の瞬間を記録する写真ポートフォリオアプリ。",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Ichigo Ichie",
+    title: "P1cks",
   },
   icons: {
     apple: "/apple-touch-icon.png",
@@ -61,7 +61,7 @@ export default function RootLayout({
 }>) {
   return (
     <ClerkProvider
-      appearance={{ layout: { applicationName: "Ichigo Ichie" } }}
+      appearance={{ layout: { applicationName: "P1cks" } }}
     >
       <html
         lang="ja"

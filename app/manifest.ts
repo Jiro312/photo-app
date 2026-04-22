@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Ichigo Ichie — 一期一会",
-    short_name: "Ichigo Ichie",
+    name: "P1cks — 一期一会",
+    short_name: "P1cks",
     description: "一期一会の瞬間を記録する写真ポートフォリオアプリ。",
     start_url: "/",
     scope: "/",

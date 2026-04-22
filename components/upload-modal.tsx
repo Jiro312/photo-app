@@ -1,11 +1,9 @@
 "use client";
 
-import "mapbox-gl/dist/mapbox-gl.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   X, ImagePlus, Loader2, MapPin, CheckCircle, Trash2, ChevronDown, ChevronUp,
 } from "lucide-react";
-import MapboxMap, { Marker, NavigationControl, type MapMouseEvent } from "react-map-gl/mapbox";
 import { uploadPhoto } from "@/app/actions/photo";
 import { UpgradeModal } from "@/components/upgrade-modal";
 
@@ -13,8 +11,6 @@ const MAX_FREE_BYTES = 10 * 1024 * 1024;
 const TARGET_BYTES = 1.5 * 1024 * 1024;
 const MAX_LONG_EDGE = 1920;
 const MAX_ITEMS = 5;
-const MAPBOX_TOKEN = process.env.NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN;
-
 // ── Types ────────────────────────────────────────────────────
 type ExifFields = {
   make: string; model: string; fNumber: string;
@@ -185,46 +181,47 @@ function exifSummary(fields: ExifFields): string {
   ].filter(Boolean).join("  ");
 }
 
-// ── Map Picker ───────────────────────────────────────────────
-function MapPicker({
+// ── GPS Picker ───────────────────────────────────────────────
+function GpsPicker({
   lat, lng, onChange,
 }: {
   lat: number | null; lng: number | null;
-  onChange: (lat: number, lng: number) => void;
+  onChange: (lat: number | null, lng: number | null) => void;
 }) {
-  const handleClick = useCallback((e: MapMouseEvent) => {
-    onChange(e.lngLat.lat, e.lngLat.lng);
-  }, [onChange]);
-
-  if (!MAPBOX_TOKEN) return (
-    <p className="py-2 text-xs text-[#7a756d]">MAPBOX_TOKEN が未設定のため地図を表示できません</p>
-  );
-
   return (
-    <div className="flex flex-col gap-1">
-      <div className="overflow-hidden rounded-lg border border-white/10" style={{ height: 160 }}>
-        <MapboxMap
-          mapboxAccessToken={MAPBOX_TOKEN}
-          mapStyle="mapbox://styles/mapbox/dark-v11"
-          style={{ width: "100%", height: "100%" }}
-          initialViewState={{ latitude: 35.6, longitude: 136, zoom: 3 }}
-          onClick={handleClick}
-          cursor="crosshair"
-        >
-          <NavigationControl position="top-right" showCompass={false} />
-          {lat != null && lng != null && (
-            <Marker latitude={lat} longitude={lng} anchor="bottom">
-              <div className="border-2 border-[#ece8e1] bg-[#ece8e1] p-0.5 text-[#0a0a0b]">
-                <MapPin className="h-2.5 w-2.5" />
-              </div>
-            </Marker>
-          )}
-        </MapboxMap>
+    <div className="flex flex-col gap-1.5">
+      <div className="flex gap-2">
+        <div className="flex flex-1 flex-col gap-0.5">
+          <label className="text-[9px] uppercase tracking-widest text-[#7a756d]">緯度</label>
+          <input
+            type="number"
+            step="any"
+            value={lat ?? ""}
+            onChange={(e) => {
+              const v = e.target.value === "" ? null : Number(e.target.value);
+              onChange(v, lng);
+            }}
+            placeholder="35.68950"
+            className="rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
+          />
+        </div>
+        <div className="flex flex-1 flex-col gap-0.5">
+          <label className="text-[9px] uppercase tracking-widest text-[#7a756d]">経度</label>
+          <input
+            type="number"
+            step="any"
+            value={lng ?? ""}
+            onChange={(e) => {
+              const v = e.target.value === "" ? null : Number(e.target.value);
+              onChange(lat, v);
+            }}
+            placeholder="139.69171"
+            className="rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
+          />
+        </div>
       </div>
       <p className="text-[10px] text-[#7a756d]">
-        {lat != null && lng != null
-          ? `${lat.toFixed(5)}, ${lng.toFixed(5)}`
-          : "地図をクリックして撮影場所を指定"}
+        {lat != null && lng != null ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : "緯度・経度を手動入力"}
       </p>
     </div>
   );
@@ -535,10 +532,10 @@ export function UploadModal({ open, onClose }: Props) {
                   </div>
                 </div>
 
-                {/* 地図ピッカー */}
+                {/* GPS ピッカー */}
                 {item.showMapPicker && item.status === "ready" && (
                   <div className="border-t border-white/10 px-3 pb-3 pt-2">
-                    <MapPicker
+                    <GpsPicker
                       lat={item.gpsLat}
                       lng={item.gpsLng}
                       onChange={(lat, lng) => updateItem(item.id, { gpsLat: lat, gpsLng: lng })}

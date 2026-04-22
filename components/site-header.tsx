@@ -55,11 +55,8 @@ export function SiteHeader() {
       <UpgradeModal open={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
 
       {/* Mobile: Top header */}
-      <header className="fixed inset-x-0 top-0 z-50 flex h-[44px] items-center justify-between border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden">
+      <header className="fixed inset-x-0 top-0 z-50 flex h-[44px] items-center justify-center border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden">
         <span className="text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-dancing)" }}>Ichigo Ichie</span>
-        <button type="button" onClick={handleUploadClick} aria-label="投稿を作成">
-          <SquarePlus className="h-6 w-6 text-[#7a756d]" strokeWidth={1.5} />
-        </button>
       </header>
 
       {/* Mobile: Bottom nav */}

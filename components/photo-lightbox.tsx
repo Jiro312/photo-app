@@ -141,8 +141,22 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
             </button>
           )}
 
+          {/* 隣の画像をバックグラウンドでプリロード */}
+          <div aria-hidden style={{ position: "absolute", width: 0, height: 0, overflow: "hidden" }}>
+            {photos[index - 1]?.imageUrl && (
+              <div style={{ position: "relative", width: 1, height: 1 }}>
+                <Image src={photos[index - 1].imageUrl!} alt="" fill sizes="480px" />
+              </div>
+            )}
+            {photos[index + 1]?.imageUrl && (
+              <div style={{ position: "relative", width: 1, height: 1 }}>
+                <Image src={photos[index + 1].imageUrl!} alt="" fill sizes="480px" />
+              </div>
+            )}
+          </div>
+
           {/* 画像エリア */}
-          <div className="group/img relative overflow-hidden bg-[#e8e4df]" style={{ width: imgW, height: imgH }}>
+          <div key={p.id} className="group/img relative overflow-hidden bg-[#e8e4df]" style={{ width: imgW, height: imgH }}>
             {p.imageUrl ? (
               <Image
                 src={p.imageUrl}

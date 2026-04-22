@@ -420,7 +420,7 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
           </button>
         ))}
         {/* 折りたたみ時に全面を覆うオーバーレイ：どこをタップしても展開 */}
-        {!expanded && (
+        {!expanded && !hovered && (
           <div
             className="absolute inset-0 z-[100] cursor-pointer"
             onClick={() => setExpanded(true)}
@@ -444,7 +444,6 @@ function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured }: {
   onSetFeatured?: (id: string | null) => void;
 }) {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [activeId, setActiveId] = useState<string | null>(null);
   useMasonryLayout(gridRef, [photos]);
 
   return (
@@ -452,31 +451,17 @@ function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured }: {
       ref={gridRef}
       className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
       style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
-      onClick={() => setActiveId(null)}
     >
       {photos.map((p, i) => {
         const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
         const isWide = p.width && p.height && p.width > p.height;
         const isFeatured = featuredId === p.id;
-        const isActive = activeId === p.id;
         return (
           <div key={p.id} className={isWide ? "col-span-2" : ""}>
-            <div className="group/card relative mb-3">
+            <div className="relative mb-3">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (onSetFeatured) {
-                    if (isActive) {
-                      setActiveId(null);
-                      onOpen(i);
-                    } else {
-                      setActiveId(p.id);
-                    }
-                  } else {
-                    onOpen(i);
-                  }
-                }}
+                onClick={() => onOpen(i)}
                 className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
               >
                 <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
@@ -496,16 +481,16 @@ function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured }: {
                   <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
                 </div>
               </button>
-              {/* フィーチャー写真ボタン */}
+              {/* フィーチャー写真ボタン（常時表示・ピン留めで金色） */}
               {onSetFeatured && (
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); onSetFeatured(isFeatured ? null : p.id); }}
                   title={isFeatured ? "カードから外す" : "カードのお気に入りに設定"}
-                  className={`absolute right-1.5 top-1.5 z-10 rounded-full p-1 shadow transition-opacity ${isFeatured || isActive ? "opacity-100" : "opacity-0 md:group-hover/card:opacity-100"}`}
+                  className="absolute right-1.5 top-1.5 z-10 rounded-full p-1 shadow transition-colors"
                   style={{
-                    background: isFeatured ? "#d4b16a" : "rgba(0,0,0,0.5)",
-                    color: isFeatured ? "#fff" : "#d4b16a",
+                    background: isFeatured ? "#d4b16a" : "rgba(0,0,0,0.3)",
+                    color: isFeatured ? "#fff" : "rgba(255,255,255,0.6)",
                   }}
                 >
                   <Star className="h-3.5 w-3.5" fill={isFeatured ? "currentColor" : "none"} />

@@ -99,7 +99,7 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
             </div>
           </button>
         ))}
-        {!expanded && (
+        {!expanded && !hovered && (
           <div
             className="absolute inset-0 z-[100] cursor-pointer"
             onClick={() => setExpanded(true)}
@@ -261,13 +261,14 @@ export function PublicProfileClient({ profile, photos }: Props) {
   return (
     <div className="mx-auto max-w-7xl">
       <div className="border-b-2 border-white/10 px-4 py-8 sm:px-8">
-        <div className="space-y-5">
+        <div className="flex flex-col items-center space-y-5">
           <ProfileCard
             profile={{
               id: profile.id,
               username: profile.username,
               display_name: profile.display_name,
               avatar_url: profile.avatar_url,
+              bio: profile.bio,
               gear: profile.gear,
               plan: profile.plan,
             }}
@@ -275,11 +276,6 @@ export function PublicProfileClient({ profile, photos }: Props) {
             photoCount={profile.photo_count}
             featuredPhotoUrl={profile.featured_photo_url ?? null}
           />
-          {profile.bio && (
-            <p className="max-w-xl whitespace-pre-wrap text-sm leading-relaxed text-[#b8b3ab]">
-              {profile.bio}
-            </p>
-          )}
         </div>
       </div>
 

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getPublicProfile } from "@/app/actions/profile";
+import { getPickedPhotos } from "@/app/actions/pick";
 import { PublicProfileClient } from "./public-profile-client";
 
 type Props = { params: Promise<{ id: string }> };
@@ -21,5 +22,7 @@ export default async function PublicProfilePage({ params }: Props) {
   const result = await getPublicProfile(id);
   if (!result) notFound();
 
-  return <PublicProfileClient profile={result.profile} photos={result.photos} />;
+  const pickedPhotos = await getPickedPhotos(result.profile.id);
+
+  return <PublicProfileClient profile={result.profile} photos={result.photos} pickedPhotos={pickedPhotos} />;
 }

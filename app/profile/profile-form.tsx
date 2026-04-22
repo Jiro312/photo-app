@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowUpDown, Camera, Eye, EyeOff, GripVertical, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Zap, Star } from "lucide-react";
+import { ArrowUpDown, Camera, Eye, EyeOff, GripVertical, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Zap, Star, Heart } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import {
   DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors,
@@ -13,6 +13,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { upsertProfile, uploadAvatar, deletePhoto, updatePhotoMeta, togglePhotoVisibility, updatePhotoOrder, updateFeaturedPhoto, type ProfileRow, type ProfilePhoto } from "@/app/actions/profile";
+import type { PickedPhoto } from "@/app/actions/pick";
 import { useMasonryLayout, MASONRY_ROW_PX } from "@/lib/use-masonry";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
 import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
@@ -708,13 +709,83 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
   );
 }
 
+// ── Picked Photos Grid ────────────────────────────────────────
+function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
+  const gridRef = useRef<HTMLDivElement>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  useMasonryLayout(gridRef, [photos]);
+
+  const lbPhotos: LightboxPhoto[] = useMemo(() => photos.map((p) => ({
+    id: p.id,
+    imageUrl: p.imageUrl,
+    title: p.title,
+    camera_model: p.camera_model,
+    specs: buildSpecs(p),
+    width: p.width,
+    height: p.height,
+  })), [photos]);
+
+  const prev = useCallback(() => setLightboxIndex((i) => (i != null && i > 0 ? i - 1 : i)), []);
+  const next = useCallback(() => setLightboxIndex((i) => (i != null && i < lbPhotos.length - 1 ? i + 1 : i)), [lbPhotos.length]);
+  const close = useCallback(() => setLightboxIndex(null), []);
+
+  if (photos.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-20 text-center">
+        <Heart className="h-10 w-10 text-[#7a756d]" strokeWidth={1} />
+        <p className="text-sm text-[#7a756d]">Pickした写真がありません</p>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {lightboxIndex != null && (
+        <PhotoLightbox photos={lbPhotos} index={lightboxIndex} onClose={close} onPrev={prev} onNext={next} />
+      )}
+      <div
+        ref={gridRef}
+        className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
+        style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
+      >
+        {photos.map((p, i) => {
+          const isWide = p.width && p.height && p.width > p.height;
+          return (
+            <div key={p.id} className={isWide ? "col-span-2" : ""}>
+              <div className="relative mb-3">
+                <button
+                  type="button"
+                  onClick={() => setLightboxIndex(i)}
+                  className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+                >
+                  <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
+                    {p.imageUrl ? (
+                      <Image src={p.imageUrl} alt={p.title ?? "photo"} fill sizes="(min-width:640px) 40vw, 50vw" className="object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                    )}
+                  </div>
+                  <div className="mt-2 px-1">
+                    <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
+                  </div>
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 // ── Photo Section (album + grid toggle) ─────────────────────
-function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange }: {
+function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pickedPhotos }: {
   photos: ProfilePhoto[];
   featuredId?: string | null;
   onFeaturedChange?: (id: string | null) => void;
+  pickedPhotos: PickedPhoto[];
 }) {
-  const [view, setView] = useState<"album" | "grid">("grid");
+  const [view, setView] = useState<"album" | "grid" | "pick">("grid");
   const [lbAlbum, setLbAlbum] = useState<LightboxPhoto[]>([]);
   const [lbIndex, setLbIndex] = useState<number | null>(null);
   const cardW = useCardWidth();
@@ -742,13 +813,6 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange }: {
   const lbNext = useCallback(() => setLbIndex((i) => (i != null && i != null && i < lbAlbum.length - 1 ? i + 1 : i)), [lbAlbum.length]);
   const lbClose = useCallback(() => setLbIndex(null), []);
 
-  if (initialPhotos.length === 0) return (
-    <div className="flex flex-col items-center gap-3 py-20 text-center">
-      <Grid3X3 className="h-10 w-10 text-[#7a756d]" strokeWidth={1} />
-      <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
-    </div>
-  );
-
   return (
     <>
       {lbIndex != null && (
@@ -774,26 +838,50 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange }: {
             <LibraryBig className="h-3.5 w-3.5" />
             アルバム
           </button>
+          <button
+            type="button"
+            onClick={() => setView("pick")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === "pick" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+          >
+            <Heart className="h-3.5 w-3.5" />
+            Pick
+          </button>
         </div>
       </div>
 
-      {view === "album" ? (
+      {view === "pick" ? (
+        <PickedGrid photos={pickedPhotos} />
+      ) : view === "album" ? (
         <div className="flex flex-wrap justify-center gap-x-18 gap-y-28 px-6 pt-28 pb-16 sm:gap-x-30 sm:px-10">
-          {albums.map((album) => (
-            <AlbumStack key={album.cameraModel} album={album} cardW={cardW} onOpen={(i) => openAlbum(album, i)} />
-          ))}
+          {initialPhotos.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 py-20 text-center">
+              <Grid3X3 className="h-10 w-10 text-[#7a756d]" strokeWidth={1} />
+              <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
+            </div>
+          ) : (
+            albums.map((album) => (
+              <AlbumStack key={album.cameraModel} album={album} cardW={cardW} onOpen={(i) => openAlbum(album, i)} />
+            ))
+          )}
         </div>
       ) : (
-        <PhotoGrid photos={initialPhotos} featuredId={featuredId} onFeaturedChange={onFeaturedChange} />
+        initialPhotos.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-20 text-center">
+            <Grid3X3 className="h-10 w-10 text-[#7a756d]" strokeWidth={1} />
+            <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
+          </div>
+        ) : (
+          <PhotoGrid photos={initialPhotos} featuredId={featuredId} onFeaturedChange={onFeaturedChange} />
+        )
       )}
     </>
   );
 }
 
 // ── Main Component ───────────────────────────────────────────
-type Props = { profile: ProfileRow | null; photos: ProfilePhoto[] };
+type Props = { profile: ProfileRow | null; photos: ProfilePhoto[]; pickedPhotos: PickedPhoto[] };
 
-export function ProfileForm({ profile, photos }: Props) {
+export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
   const [editing, setEditing] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile?.avatar_url ?? null);
@@ -1016,7 +1104,7 @@ export function ProfileForm({ profile, photos }: Props) {
       </div>
 
       {/* ── Photos ── */}
-      <PhotoSection photos={photos} featuredId={featuredId} onFeaturedChange={handleFeaturedChange} />
+      <PhotoSection photos={photos} featuredId={featuredId} onFeaturedChange={handleFeaturedChange} pickedPhotos={pickedPhotos} />
     </div>
   );
 }

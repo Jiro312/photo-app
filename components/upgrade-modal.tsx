@@ -73,22 +73,14 @@ export function UpgradeModal({ open, onClose }: Props) {
 
         <button
           type="button"
-          onClick={handleUpgrade}
-          disabled={loading}
-          className="w-full rounded-2xl bg-[#ece8e1] py-3 text-sm font-semibold text-[#0a0a0b] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+          disabled
+          className="w-full cursor-not-allowed rounded-2xl bg-[#ece8e1]/30 py-3 text-sm font-semibold text-[#ece8e1]/40"
         >
-          {loading ? (
-            <span className="flex items-center justify-center gap-2">
-              <Loader2 className="h-4 w-4 animate-spin" />
-              処理中...
-            </span>
-          ) : (
-            "今すぐアップグレード"
-          )}
+          準備中
         </button>
 
         <p className="mt-4 text-center text-[10px] text-[#7a756d]">
-          Stripe で安全に決済。いつでもキャンセル可能。
+          現在準備中です。もうしばらくお待ちください。
         </p>
       </div>
     </div>

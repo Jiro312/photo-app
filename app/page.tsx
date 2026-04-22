@@ -1,53 +1,107 @@
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase-server";
-import { HomePageClient, type Photo } from "./home-page-client";
+import { FeedClient, type FeedPhoto } from "./feed-client";
 
 export default async function Page() {
-  let photos: Photo[] = [];
+  const supabase = createAdminClient();
+  const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+  let myProfileId: string | null = null;
   try {
     const { userId } = await auth();
-    if (!userId) return <HomePageClient photos={[]} />;
+    if (userId) {
+      const { data } = await supabase
+        .from("profiles")
+        .select("id")
+        .eq("clerk_user_id", userId)
+        .maybeSingle();
+      myProfileId = (data?.id as string) ?? null;
+    }
+  } catch {}
 
-    const supabase = createAdminClient();
-
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("id")
-      .eq("clerk_user_id", userId)
-      .maybeSingle();
-
-    if (!profile) return <HomePageClient photos={[]} />;
-
-    const { data } = await supabase
+  let photos: FeedPhoto[] = [];
+  try {
+    const { data, error } = await supabase
       .from("photos")
-      .select("id, title, cdn_url, storage_path, gps_lat, gps_lng, camera_make, camera_model, f_number, shutter_speed, iso, focal_length_mm, width, height")
-      .eq("owner_id", profile.id)
+      .select(
+        "id, title, cdn_url, storage_path, camera_model, f_number, shutter_speed, iso, focal_length_mm, width, height, owner_id",
+      )
+      .eq("is_public", true)
       .order("created_at", { ascending: false });
 
-    if (data) {
-      const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      photos = data.map((p) => ({
-        id: p.id as string,
-        title: p.title as string | null,
-        imageUrl:
-          (p.cdn_url as string | null) ??
-          (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null),
-        gps_lat: p.gps_lat as number | null,
-        gps_lng: p.gps_lng as number | null,
-        camera_make: p.camera_make as string | null,
-        camera_model: p.camera_model as string | null,
-        f_number: p.f_number as number | null,
-        shutter_speed: p.shutter_speed as string | null,
-        iso: p.iso as number | null,
-        focal_length_mm: p.focal_length_mm as number | null,
-        width: p.width as number | null,
-        height: p.height as number | null,
-      }));
+    if (error) throw error;
+    if (!data?.length) return <FeedClient photos={[]} myProfileId={myProfileId} />;
+
+    // Poster profiles
+    const ownerIds = [...new Set((data as { owner_id: string }[]).map((p) => p.owner_id).filter(Boolean))];
+    const profileMap = new Map<string, { username: string | null; display_name: string | null; avatar_url: string | null }>();
+    if (ownerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("id, username, display_name, avatar_url")
+        .in("id", ownerIds);
+      if (profiles) {
+        for (const pr of profiles as { id: string; username: string | null; display_name: string | null; avatar_url: string | null }[]) {
+          profileMap.set(pr.id, { username: pr.username, display_name: pr.display_name, avatar_url: pr.avatar_url });
+        }
+      }
     }
-  } catch {
-    // Supabase 未設定またはテーブル未作成の場合は空配列のまま
+
+    // Pick counts + my picks
+    const photoIds = (data as { id: string }[]).map((p) => p.id);
+    const pickCounts: Record<string, number> = {};
+    const myPickedIds = new Set<string>();
+
+    const { data: pickRows } = await supabase
+      .from("picks")
+      .select("photo_id, user_id")
+      .in("photo_id", photoIds);
+
+    if (pickRows) {
+      for (const row of pickRows as { photo_id: string; user_id: string }[]) {
+        pickCounts[row.photo_id] = (pickCounts[row.photo_id] ?? 0) + 1;
+        if (myProfileId && row.user_id === myProfileId) {
+          myPickedIds.add(row.photo_id);
+        }
+      }
+    }
+
+    photos = (data as {
+      id: string;
+      title: string | null;
+      cdn_url: string | null;
+      storage_path: string | null;
+      camera_model: string | null;
+      f_number: number | null;
+      shutter_speed: string | null;
+      iso: number | null;
+      focal_length_mm: number | null;
+      width: number | null;
+      height: number | null;
+      owner_id: string;
+    }[]).map((p) => {
+      const profile = profileMap.get(p.owner_id);
+      return {
+        id: p.id,
+        imageUrl: p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null),
+        title: p.title,
+        camera_model: p.camera_model,
+        f_number: p.f_number,
+        shutter_speed: p.shutter_speed,
+        iso: p.iso,
+        focal_length_mm: p.focal_length_mm,
+        width: p.width,
+        height: p.height,
+        posterId: p.owner_id,
+        posterName: profile?.display_name ?? profile?.username ?? null,
+        posterAvatarUrl: profile?.avatar_url ?? null,
+        pickCount: pickCounts[p.id] ?? 0,
+        isPicked: myPickedIds.has(p.id),
+      };
+    });
+  } catch (err) {
+    console.error("feed fetch error:", err);
   }
 
-  return <HomePageClient photos={photos} />;
+  return <FeedClient photos={photos} myProfileId={myProfileId} />;
 }

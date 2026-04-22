@@ -67,12 +67,14 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [togglingVis, setTogglingVis] = useState(false);
+  const [showControls, setShowControls] = useState(true);
 
   const showMenu = !!onDelete || !!onEdit || !!onToggleVisibility;
 
   useEffect(() => {
     setMenuOpen(false);
     setConfirmDelete(false);
+    setShowControls(true);
   }, [index]);
 
   useEffect(() => {
@@ -112,14 +114,15 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
         <div
           className="group/card relative bg-white p-3 pb-5 shadow-2xl"
           style={{ width: cardW }}
+          onClick={() => setShowControls((s) => !s)}
         >
           {/* 左矢印 */}
           {index > 0 && (
             <button
               type="button"
-              onClick={onPrev}
+              onClick={(e) => { e.stopPropagation(); onPrev(); }}
               aria-label="前の写真"
-              className="absolute -left-5 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity duration-150 group-hover/card:opacity-100"
+              className={`absolute -left-5 top-1/2 z-10 -translate-y-1/2 transition-opacity duration-150 ${showControls ? "opacity-100" : "opacity-0 md:group-hover/card:opacity-100"}`}
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white shadow-lg hover:bg-black/80">
                 <ChevronLeft className="h-6 w-6" />
@@ -131,9 +134,9 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
           {index < photos.length - 1 && (
             <button
               type="button"
-              onClick={onNext}
+              onClick={(e) => { e.stopPropagation(); onNext(); }}
               aria-label="次の写真"
-              className="absolute -right-5 top-1/2 z-10 -translate-y-1/2 opacity-0 transition-opacity duration-150 group-hover/card:opacity-100"
+              className={`absolute -right-5 top-1/2 z-10 -translate-y-1/2 transition-opacity duration-150 ${showControls ? "opacity-100" : "opacity-0 md:group-hover/card:opacity-100"}`}
             >
               <span className="flex h-10 w-10 items-center justify-center rounded-full bg-black/60 text-white shadow-lg hover:bg-black/80">
                 <ChevronRight className="h-6 w-6" />
@@ -170,7 +173,7 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
               <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
             )}
 
-            {/* 3点ドットボタン（ホバーで表示） */}
+            {/* 3点ドットボタン（タップ/ホバーで表示） */}
             {showMenu && (
               <button
                 type="button"
@@ -179,7 +182,7 @@ export function PhotoLightbox({ photos, index, onClose, onPrev, onNext, onDelete
                   setMenuOpen((o) => !o);
                   setConfirmDelete(false);
                 }}
-                className="absolute right-2 top-2 z-10 rounded-full bg-black/50 p-1.5 text-white opacity-0 transition-opacity group-hover/img:opacity-100 hover:bg-black/70"
+                className={`absolute right-2 top-2 z-10 rounded-full bg-black/50 p-1.5 text-white transition-opacity hover:bg-black/70 ${showControls ? "opacity-100" : "opacity-0 md:group-hover/img:opacity-100"}`}
                 aria-label="メニュー"
               >
                 <MoreHorizontal className="h-4 w-4" />

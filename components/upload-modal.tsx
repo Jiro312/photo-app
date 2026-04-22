@@ -504,19 +504,17 @@ export function UploadModal({ open, onClose }: Props) {
                               変更
                             </button>
                           </span>
-                        ) : (
+                        ) : !item.showMapPicker ? (
                           <button
                             type="button"
-                            onClick={() => updateItem(item.id, { showMapPicker: !item.showMapPicker })}
+                            onClick={() => updateItem(item.id, { showMapPicker: true })}
                             className="flex items-center gap-1 text-[10px] text-[#7a756d] hover:text-[#ece8e1]"
                           >
                             <MapPin className="h-3 w-3" />
-                            {item.showMapPicker ? "地図を閉じる" : "撮影場所を指定"}
-                            {item.showMapPicker
-                              ? <ChevronUp className="h-3 w-3" />
-                              : <ChevronDown className="h-3 w-3" />}
+                            撮影場所を指定
+                            <ChevronDown className="h-3 w-3" />
                           </button>
-                        )}
+                        ) : null}
                         <button
                           type="button"
                           onClick={() => updateItem(item.id, { showExifEdit: !item.showExifEdit })}

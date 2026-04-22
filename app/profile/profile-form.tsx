@@ -362,15 +362,34 @@ function normalizedH(innerW: number, w: number | null, h: number | null): number
 
 function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number) => void; cardW: number }) {
   const [hovered, setHovered] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
   const cards = album.photos.slice(0, STACK_MAX);
   const n = cards.length;
   const innerW = cardW - 16;
   const maxInnerH = Math.max(...cards.map((p) => normalizedH(innerW, p.width, p.height)));
+  const isOpen = hovered || expanded;
+
+  useEffect(() => {
+    if (!expanded) return;
+    const handler = (e: MouseEvent | TouchEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setExpanded(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    document.addEventListener("touchstart", handler);
+    return () => {
+      document.removeEventListener("mousedown", handler);
+      document.removeEventListener("touchstart", handler);
+    };
+  }, [expanded]);
 
   return (
     <div className="flex flex-col items-center gap-3">
       <div
-        className="relative z-0"
+        ref={containerRef}
+        className={`relative ${expanded ? "z-50" : "z-0"}`}
         style={{ width: cardW, height: 8 + maxInnerH + 12 }}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
@@ -379,10 +398,19 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
           <button
             key={photo.id}
             type="button"
-            onClick={() => onOpen(i)}
+            onClick={() => {
+              if (hovered) {
+                onOpen(i);
+              } else if (expanded) {
+                onOpen(i);
+                setExpanded(false);
+              } else {
+                setExpanded(true);
+              }
+            }}
             onMouseEnter={() => { if (photo.imageUrl) { const img = new window.Image(); img.src = photo.imageUrl; } }}
             className="absolute inset-x-0 top-0 mx-auto rounded-xl bg-white shadow-md"
-            style={{ width: cardW, zIndex: i, transformOrigin: "50% 95%", transform: getStackTransform(i, n, hovered), transition: "transform 0.35s cubic-bezier(0.34,1.4,0.64,1)" }}
+            style={{ width: cardW, zIndex: i, transformOrigin: "50% 95%", transform: getStackTransform(i, n, isOpen), transition: "transform 0.35s cubic-bezier(0.34,1.4,0.64,1)" }}
           >
             <div className="p-2 pb-3">
               <div className="relative overflow-hidden rounded-sm bg-[#e8e4df]" style={{ width: innerW, height: normalizedH(innerW, photo.width, photo.height) }}>

@@ -75,6 +75,41 @@ body {
   color: #0a0a0a !important;
 }
 
+/* ── Feed: fullscreen scroll-snap container ── */
+.feed-container {
+  position: fixed;
+  top: calc(44px + env(safe-area-inset-top));
+  right: 0;
+  bottom: calc(49px + env(safe-area-inset-bottom));
+  left: 0;
+  overflow-y: scroll;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.feed-container::-webkit-scrollbar { display: none; }
+
+@media (min-width: 768px) {
+  .feed-container {
+    top: 0;
+    bottom: 0;
+    left: 72px;
+  }
+}
+
+.feed-slide {
+  height: calc(100dvh - 44px - env(safe-area-inset-top) - 49px - env(safe-area-inset-bottom));
+  flex-shrink: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+@media (min-width: 768px) {
+  .feed-slide {
+    height: 100dvh;
+  }
+}
+
 /* ── Profile card shimmer ── */
 @keyframes card-shimmer {
   0%   { transform: translateX(-150%) skewX(-15deg); }

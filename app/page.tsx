@@ -2,6 +2,15 @@ import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase-server";
 import { FeedClient, type FeedPhoto } from "./feed-client";
 
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 export default async function Page() {
   const supabase = createAdminClient();
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -26,8 +35,7 @@ export default async function Page() {
       .select(
         "id, title, cdn_url, storage_path, camera_model, f_number, shutter_speed, iso, focal_length_mm, width, height, owner_id",
       )
-      .eq("is_public", true)
-      .order("created_at", { ascending: false });
+      .eq("is_public", true);
 
     if (error) throw error;
     if (!data?.length) return <FeedClient photos={[]} myProfileId={myProfileId} />;
@@ -66,7 +74,7 @@ export default async function Page() {
       }
     }
 
-    photos = (data as {
+    photos = shuffle((data as {
       id: string;
       title: string | null;
       cdn_url: string | null;
@@ -98,7 +106,7 @@ export default async function Page() {
         pickCount: pickCounts[p.id] ?? 0,
         isPicked: myPickedIds.has(p.id),
       };
-    });
+    }));
   } catch (err) {
     console.error("feed fetch error:", err);
   }

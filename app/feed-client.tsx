@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Heart } from "lucide-react";
@@ -25,6 +25,15 @@ export type FeedPhoto = {
   isPicked: boolean;
 };
 
+function shuffle<T>(arr: T[]): T[] {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
 function PosterAvatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
   if (avatarUrl) {
     return (
@@ -38,7 +47,13 @@ function PosterAvatar({ name, avatarUrl }: { name: string; avatarUrl: string | n
   );
 }
 
-function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: string | null }) {
+function FeedSlide({
+  photo,
+  myProfileId,
+}: {
+  photo: FeedPhoto;
+  myProfileId: string | null;
+}) {
   const [picked, setPicked] = useState(photo.isPicked);
   const [count, setCount] = useState(photo.pickCount);
   const [loading, setLoading] = useState(false);
@@ -51,15 +66,14 @@ function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: stri
       return;
     }
     const newPicked = !picked;
-    const newCount = newPicked ? count + 1 : Math.max(0, count - 1);
     setPicked(newPicked);
-    setCount(newCount);
+    setCount((c) => (newPicked ? c + 1 : Math.max(0, c - 1)));
     setLoading(true);
     try {
       const result = await togglePick(photo.id);
       if (result.error) {
         setPicked(!newPicked);
-        setCount(count);
+        setCount(photo.pickCount);
       } else {
         setPicked(result.picked);
         setCount(result.count);
@@ -72,12 +86,12 @@ function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: stri
   const posterName = photo.posterName ?? "匿名";
 
   return (
-    <div className="flex h-[calc(100dvh-4rem)] w-full shrink-0 snap-start flex-col items-center justify-center gap-4 px-4 py-6">
-      {/* Polaroid card */}
-      <div className="w-full max-w-sm bg-white p-3 pb-4 shadow-2xl">
+    <div className="feed-slide flex flex-col items-center justify-center gap-4 px-4 py-6">
+      {/* Floating polaroid card */}
+      <div className="w-full max-w-sm rounded-3xl bg-white px-4 pb-5 pt-4 shadow-2xl">
         <div
-          className="relative w-full overflow-hidden bg-[#e8e4df]"
-          style={{ height: "min(calc(62dvh - 80px), 480px)" }}
+          className="relative w-full overflow-hidden rounded-2xl bg-[#e8e4df]"
+          style={{ height: "min(58dvh, 440px)" }}
         >
           {photo.imageUrl ? (
             <Image
@@ -86,12 +100,13 @@ function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: stri
               fill
               sizes="(min-width: 640px) 384px, 90vw"
               className="object-contain"
+              priority={false}
             />
           ) : (
             <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
           )}
         </div>
-        <div className="mt-2 px-1 text-center">
+        <div className="mt-3 px-1 text-center">
           {photo.title && (
             <p className="truncate text-sm font-medium text-[#333]">{photo.title}</p>
           )}
@@ -121,17 +136,20 @@ function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: stri
                 : "bg-white/10 text-[#7a756d] hover:bg-white/20 hover:text-[#ece8e1]"
             } disabled:opacity-60`}
           >
-            <Heart className={`h-5 w-5 ${picked ? "fill-red-400" : ""}`} />
+            <Heart className={`h-5 w-5 transition-transform ${picked ? "fill-red-400 scale-110" : ""}`} />
           </button>
-          <span className="text-xs text-[#7a756d]">{count > 0 ? count : ""}</span>
+          {count > 0 && <span className="text-xs text-[#7a756d]">{count}</span>}
         </div>
       </div>
 
       {/* Login hint */}
       {showLoginHint && (
-        <div className="w-full max-w-sm rounded-xl border border-white/10 bg-[#121214] px-4 py-3 text-center">
+        <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#121214] px-4 py-3 text-center">
           <p className="text-sm text-[#ece8e1]">Pickにはログインが必要です</p>
-          <Link href="/sign-in" className="mt-1 inline-block text-xs text-[#d4b16a] underline underline-offset-2">
+          <Link
+            href="/sign-in"
+            className="mt-1 inline-block text-xs text-[#d4b16a] underline underline-offset-2"
+          >
             ログイン
           </Link>
         </div>
@@ -140,19 +158,84 @@ function FeedSlide({ photo, myProfileId }: { photo: FeedPhoto; myProfileId: stri
   );
 }
 
-export function FeedClient({ photos, myProfileId }: { photos: FeedPhoto[]; myProfileId: string | null }) {
+export function FeedClient({
+  photos,
+  myProfileId,
+}: {
+  photos: FeedPhoto[];
+  myProfileId: string | null;
+}) {
+  // Shuffle on client (independent of SSR order) and grow with infinite scroll
+  const [displayed, setDisplayed] = useState<FeedPhoto[]>(() => shuffle(photos));
+  const containerRef = useRef<HTMLDivElement>(null);
+  const currentIdxRef = useRef(0);
+  const isScrollingRef = useRef(false);
+  const appendingRef = useRef(false);
+  const poolRef = useRef(photos);
+
+  // Keep pool in sync if parent re-renders
+  useEffect(() => {
+    poolRef.current = photos;
+  }, [photos]);
+
+  // Wheel: move exactly 1 slide at a time on desktop
+  useEffect(() => {
+    const c = containerRef.current;
+    if (!c) return;
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      if (isScrollingRef.current) return;
+
+      const dir = e.deltaY > 0 ? 1 : -1;
+      const max = c.querySelectorAll(".feed-slide").length - 1;
+      const next = Math.max(0, Math.min(max, currentIdxRef.current + dir));
+      if (next === currentIdxRef.current) return;
+
+      isScrollingRef.current = true;
+      currentIdxRef.current = next;
+      c.scrollTo({ top: next * c.clientHeight, behavior: "smooth" });
+      setTimeout(() => { isScrollingRef.current = false; }, 700);
+    };
+
+    c.addEventListener("wheel", onWheel, { passive: false });
+    return () => c.removeEventListener("wheel", onWheel);
+  }, []);
+
+  // Track scroll position + trigger infinite scroll
+  const onScroll = useCallback(() => {
+    const c = containerRef.current;
+    if (!c) return;
+    const idx = Math.round(c.scrollTop / c.clientHeight);
+    currentIdxRef.current = idx;
+
+    const total = c.querySelectorAll(".feed-slide").length;
+    if (idx >= total - 4 && !appendingRef.current && poolRef.current.length > 0) {
+      appendingRef.current = true;
+      setDisplayed((prev) => [...prev, ...shuffle(poolRef.current)]);
+      setTimeout(() => { appendingRef.current = false; }, 800);
+    }
+  }, []);
+
+  useEffect(() => {
+    const c = containerRef.current;
+    if (!c) return;
+    c.addEventListener("scroll", onScroll, { passive: true });
+    return () => c.removeEventListener("scroll", onScroll);
+  }, [onScroll]);
+
   if (photos.length === 0) {
     return (
-      <div className="flex h-[calc(100dvh-4rem)] items-center justify-center">
+      <div className="feed-container flex items-center justify-center">
         <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
       </div>
     );
   }
 
   return (
-    <div className="h-[calc(100dvh-4rem)] snap-y snap-mandatory overflow-y-scroll">
-      {photos.map((photo) => (
-        <FeedSlide key={photo.id} photo={photo} myProfileId={myProfileId} />
+    <div ref={containerRef} className="feed-container">
+      {displayed.map((photo, i) => (
+        <FeedSlide key={`${photo.id}-${i}`} photo={photo} myProfileId={myProfileId} />
       ))}
     </div>
   );

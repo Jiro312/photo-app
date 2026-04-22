@@ -56,10 +56,10 @@ export function SiteHeader() {
 
       {/* Mobile: Top header */}
       <header
-        className="fixed inset-x-0 top-0 z-50 flex items-end justify-center border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden"
+        className="fixed inset-x-0 top-0 z-50 flex items-end justify-start border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(44px + env(safe-area-inset-top))" }}
       >
-        <span className="pb-2 text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-dancing)" }}>Ichigo Ichie</span>
+        <span className="pb-2 text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-ultra)" }}>P1cks</span>
       </header>
 
       {/* Mobile: Bottom nav */}
@@ -99,8 +99,8 @@ export function SiteHeader() {
       {/* Desktop: Left sidebar */}
       <aside className="group hidden md:fixed md:inset-y-0 md:left-0 md:z-50 md:flex md:w-[72px] md:hover:w-[244px] md:flex-col md:bg-[#0a0a0b] md:px-3 md:py-6 md:overflow-hidden md:transition-[width] md:duration-200">
         <div className="mb-8 px-3 h-9 flex items-center overflow-hidden">
-          <Link href="/" className="text-2xl text-[#ece8e1] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150" style={{ fontFamily: "var(--font-dancing)" }}>
-            Ichigo Ichie
+          <Link href="/" className="text-2xl text-[#ece8e1] whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150" style={{ fontFamily: "var(--font-ultra)" }}>
+            P1cks
           </Link>
         </div>
         <nav className="flex flex-col gap-1" aria-label="メイン">

@@ -168,8 +168,13 @@ export function FeedClient({
   photos: FeedPhoto[];
   myProfileId: string | null;
 }) {
-  // Shuffle on client (independent of SSR order) and grow with infinite scroll
-  const [displayed, setDisplayed] = useState<FeedPhoto[]>(() => shuffle(photos));
+  // SSR と初期描画はサーバーの順序をそのまま使い、マウント後に再シャッフル
+  const [displayed, setDisplayed] = useState<FeedPhoto[]>(photos);
+
+  useEffect(() => {
+    setDisplayed(shuffle(photos));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const containerRef = useRef<HTMLDivElement>(null);
   const currentIdxRef = useRef(0);
   const isScrollingRef = useRef(false);

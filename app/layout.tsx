@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
+import { Geist, Geist_Mono, Playfair_Display, Ultra } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -20,6 +20,12 @@ const playfairDisplay = Playfair_Display({
   variable: "--font-dancing",
   subsets: ["latin"],
   weight: ["700"],
+});
+
+const ultra = Ultra({
+  variable: "--font-ultra",
+  subsets: ["latin"],
+  weight: ["400"],
 });
 
 export const viewport: Viewport = {
@@ -59,7 +65,7 @@ export default function RootLayout({
     >
       <html
         lang="ja"
-        className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} ${ultra.variable} h-full antialiased`}
       >
         <body className="bg-[#0a0a0b] text-[#ece8e1]">
           <SwRegister />

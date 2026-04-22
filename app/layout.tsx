@@ -1,8 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { SwRegister } from "@/components/sw-register";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -21,12 +22,30 @@ const playfairDisplay = Playfair_Display({
   weight: ["700"],
 });
 
+export const viewport: Viewport = {
+  themeColor: "#0a0a0b",
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  userScalable: false,
+  viewportFit: "cover",
+};
+
 export const metadata: Metadata = {
   title: {
     default: "Ichigo Ichie — 写真とデータ解析",
     template: "%s — Ichigo Ichie",
   },
   description: "一期一会の瞬間を記録する写真ポートフォリオアプリ。",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Ichigo Ichie",
+  },
+  icons: {
+    apple: "/apple-touch-icon.png",
+  },
 };
 
 export default function RootLayout({
@@ -43,11 +62,12 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} ${playfairDisplay.variable} h-full antialiased`}
       >
         <body className="bg-[#0a0a0b] text-[#ece8e1]">
-            <SiteHeader />
-            <div className="main-layout flex min-h-screen flex-col pt-[44px] pb-[49px] md:pt-0 md:pb-0 md:ml-[72px]">
-              <main className="flex-1">{children}</main>
-              <SiteFooter />
-            </div>
+          <SwRegister />
+          <SiteHeader />
+          <div className="main-layout flex min-h-screen flex-col pt-[44px] pb-[49px] md:pt-0 md:pb-0 md:ml-[72px]">
+            <main className="flex-1">{children}</main>
+            <SiteFooter />
+          </div>
         </body>
       </html>
     </ClerkProvider>

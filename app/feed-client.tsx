@@ -83,7 +83,7 @@ function FeedSlide({
     }
   };
 
-  const posterName = photo.posterName ?? "匿名";
+  const posterName = photo.posterName ?? "No Name";
 
   return (
     <div className="feed-slide flex flex-col items-center justify-center gap-4 px-4 py-6">

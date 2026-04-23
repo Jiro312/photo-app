@@ -95,7 +95,7 @@ export function SearchClient({ photos }: { photos: SearchPhoto[] }) {
     specs: buildSpecs(p),
     width: p.width,
     height: p.height,
-    posterName: p.posterName,
+    posterName: p.posterName || "No Name",
     posterAvatarUrl: p.posterAvatarUrl,
     posterId: p.posterId,
   })), [results]);

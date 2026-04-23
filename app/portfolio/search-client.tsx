@@ -23,6 +23,7 @@ export type SearchPhoto = {
   posterId: string | null;
 };
 
+
 type Filters = {
   query: string;
   make: string;

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Playfair_Display, Ultra } from "next/font/google";
+import { Suspense } from "react";
 import { ClerkProvider } from "@clerk/nextjs";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
@@ -69,10 +70,10 @@ export default function RootLayout({
       >
         <body className="bg-[#0a0a0b] text-[#ece8e1]">
           <SwRegister />
-          <SiteHeader />
+          <Suspense fallback={null}><SiteHeader /></Suspense>
           <div className="main-layout flex min-h-screen flex-col md:pt-0 md:pb-0 md:ml-[72px]" style={{ paddingTop: "calc(44px + env(safe-area-inset-top))", paddingBottom: "calc(49px + env(safe-area-inset-bottom))" }}>
             <main className="flex-1">{children}</main>
-            <SiteFooter />
+            <Suspense fallback={null}><SiteFooter /></Suspense>
           </div>
         </body>
       </html>

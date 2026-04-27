@@ -3,7 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase-server";
-import { uploadToR2 } from "@/lib/r2";
+import { uploadToR2, deleteFromR2 } from "@/lib/r2";
 
 export type ProfilePhoto = {
   id: string;
@@ -214,13 +214,14 @@ export async function deletePhoto(photoId: string): Promise<{ error?: string }> 
     .maybeSingle();
   if (!photo) return { error: "写真が見つかりません" };
 
-  await supabase.storage.from("photos").remove([photo.storage_path]);
+  await deleteFromR2(photo.storage_path);
 
   const { error } = await supabase.from("photos").delete().eq("id", photoId);
   if (error) return { error: error.message };
 
   revalidatePath("/profile");
   revalidatePath("/");
+  revalidatePath("/portfolio");
   return {};
 }
 
@@ -295,6 +296,7 @@ export async function togglePhotoVisibility(
 
   revalidatePath("/profile");
   revalidatePath("/");
+  revalidatePath("/portfolio");
   return {};
 }
 

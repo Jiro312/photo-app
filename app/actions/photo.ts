@@ -92,5 +92,6 @@ export async function uploadPhoto(
   }
 
   revalidatePath("/");
+  revalidatePath("/portfolio");
   return {};
 }

@@ -2,6 +2,8 @@ import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase-server";
 import { FeedClient, type FeedPhoto } from "./feed-client";
 
+export const unstable_instant = { prefetch: "static" };
+
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {

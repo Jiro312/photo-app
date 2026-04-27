@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
+
+export const unstable_instant = { prefetch: "static" };
 import { createAdminClient } from "@/lib/supabase-server";
 import { getPickedPhotos } from "@/app/actions/pick";
 import type { ProfileRow, ProfilePhoto } from "@/app/actions/profile";

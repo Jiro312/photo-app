@@ -1,13 +1,14 @@
 "use client";
 import Link from "next/link";
-import { BarChart3, Home, Search, SquarePlus, UserRound } from "lucide-react";
+import { BarChart3, Bell, Home, LogOut, Search, SquarePlus, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SignInButton, SignOutButton, useAuth, useClerk } from "@clerk/nextjs";
-import { LogOut } from "lucide-react";
 import { UploadModal } from "@/components/upload-modal";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { NotificationsPanel } from "@/components/notifications-panel";
 import { getMyPlanInfo } from "@/app/actions/profile";
+import { getUnreadCount } from "@/app/actions/notifications";
 
 const navLinks = [
   { href: "/", label: "ホーム", labelEn: "HOME", Icon: Home },
@@ -19,6 +20,8 @@ export function SiteHeader() {
   const pathname = usePathname();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [unreadCount, setUnreadCount] = useState(0);
   const { isSignedIn } = useAuth();
   const { openSignIn } = useClerk();
   const [planInfo, setPlanInfo] = useState<{ plan: string; photoCount: number; maxPhotos: number | null } | null>(null);
@@ -26,8 +29,16 @@ export function SiteHeader() {
   useEffect(() => {
     if (isSignedIn) {
       getMyPlanInfo().then((info) => setPlanInfo(info));
+      getUnreadCount().then(setUnreadCount);
+    } else {
+      setUnreadCount(0);
     }
   }, [isSignedIn]);
+
+  function openNotifications() {
+    setShowNotifications(true);
+    setUnreadCount(0);
+  }
 
   function handleUploadClick() {
     if (!isSignedIn) {
@@ -53,13 +64,29 @@ export function SiteHeader() {
     <>
       <UploadModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <UpgradeModal open={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
+      {showNotifications && <NotificationsPanel onClose={() => setShowNotifications(false)} />}
 
       {/* Mobile: Top header */}
       <header
-        className="fixed inset-x-0 top-0 z-50 flex items-end justify-start border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden"
+        className="fixed inset-x-0 top-0 z-50 flex items-end justify-between border-b border-white/10 bg-[#0a0a0b]/90 backdrop-blur-md px-4 md:hidden"
         style={{ paddingTop: "env(safe-area-inset-top)", height: "calc(44px + env(safe-area-inset-top))" }}
       >
         <span className="pb-2 text-2xl text-[#ece8e1]" style={{ fontFamily: "var(--font-ultra)" }}>P1cks</span>
+        {isSignedIn && (
+          <button
+            type="button"
+            onClick={openNotifications}
+            aria-label="通知"
+            className="relative pb-2 text-[#7a756d] transition hover:text-[#ece8e1]"
+          >
+            <Bell className="h-5 w-5" strokeWidth={1.5} />
+            {unreadCount > 0 && (
+              <span className="absolute -right-1 -top-0.5 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </span>
+            )}
+          </button>
+        )}
       </header>
 
       {/* Mobile: Bottom nav */}
@@ -134,6 +161,19 @@ export function SiteHeader() {
 
         {/* サイドバー下部 */}
         <div className="mt-auto flex flex-col gap-1">
+          {isSignedIn && (
+            <button type="button" onClick={openNotifications} className={sidebarItem(false)}>
+              <span className="relative shrink-0">
+                <Bell className="h-6 w-6" strokeWidth={1.5} />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-red-500 text-[9px] font-bold text-white">
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </span>
+              <span className="whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity duration-150">通知</span>
+            </button>
+          )}
           {isSignedIn && (
             <SignOutButton>
               <button type="button" className={sidebarItem(false)}>

@@ -7,6 +7,13 @@
   --accent: #d4b16a;
   --card: #121214;
   --border: rgba(255,255,255,0.1);
+  --sticky-top: calc(44px + env(safe-area-inset-top));
+}
+
+@media (min-width: 768px) {
+  :root {
+    --sticky-top: 0px;
+  }
 }
 
 @theme inline {
@@ -73,6 +80,18 @@ body {
 
 [data-theme="perimetron"] .site-footer a:hover {
   color: #0a0a0a !important;
+}
+
+/* ── Notification panel: offset mobile header/nav ── */
+.notif-panel {
+  padding-top: calc(44px + env(safe-area-inset-top));
+  padding-bottom: calc(49px + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .notif-panel {
+    padding-top: 0;
+    padding-bottom: 0;
+  }
 }
 
 /* ── Feed: fullscreen scroll-snap container ── */

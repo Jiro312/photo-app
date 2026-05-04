@@ -2,22 +2,13 @@
 
 import Image from "next/image";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { ArrowUpDown, Camera, Eye, EyeOff, GripVertical, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Zap, Star, Heart } from "lucide-react";
+import { Camera, ChevronDown, Eye, EyeOff, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Zap, Star, Heart, Trash2 } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
-import {
-  DndContext, closestCenter, PointerSensor, TouchSensor, useSensor, useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext, useSortable, rectSortingStrategy, arrayMove,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { upsertProfile, uploadAvatar, deletePhoto, updatePhotoMeta, togglePhotoVisibility, updatePhotoOrder, updateFeaturedPhoto, type ProfileRow, type ProfilePhoto } from "@/app/actions/profile";
+import { upsertProfile, uploadAvatar, deletePhoto, deletePhotos, updatePhotoMeta, togglePhotoVisibility, updateFeaturedPhoto, type ProfileRow, type ProfilePhoto } from "@/app/actions/profile";
 import type { PickedPhoto } from "@/app/actions/pick";
-import { useMasonryLayout, MASONRY_ROW_PX } from "@/lib/use-masonry";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
 import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
-import { ProfileCard } from "@/components/profile-card";
+import { ProfileHeader } from "@/components/profile-header";
 import { UpgradeModal } from "@/components/upgrade-modal";
 
 // ── Avatar Crop Modal ─────────────────────────────────────────
@@ -441,67 +432,66 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
 }
 
 // ── Masonry View ─────────────────────────────────────────────
-function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured }: {
+function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured, selectMode, selectedIds, onToggleSelect }: {
   photos: ProfilePhoto[];
   base: string | undefined;
   onOpen: (i: number) => void;
   featuredId?: string | null;
   onSetFeatured?: (id: string | null) => void;
+  selectMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (id: string) => void;
 }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  useMasonryLayout(gridRef, [photos]);
-
   return (
-    <div
-      ref={gridRef}
-      className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
-      style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
-    >
+    <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
       {photos.map((p, i) => {
         const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
-        const isWide = p.width && p.height && p.width > p.height;
         const isFeatured = featuredId === p.id;
+        const isSelected = selectedIds?.has(p.id) ?? false;
         return (
-          <div key={p.id} className={isWide ? "col-span-2" : ""}>
-            <div className="relative mb-3">
+          <div key={p.id} className="break-inside-avoid mb-3 relative">
+            <button
+              type="button"
+              onClick={() => selectMode ? onToggleSelect?.(p.id) : onOpen(i)}
+              className={`w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 ${selectMode ? "cursor-pointer" : "hover:scale-[1.02] hover:shadow-xl"} ${isSelected ? "ring-2 ring-[#d4b16a]" : ""}`}
+            >
+              <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
+                {url ? (
+                  <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                )}
+                {!p.is_public && (
+                  <div className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] text-white/80">
+                    <EyeOff className="h-2.5 w-2.5" />
+                    非公開
+                  </div>
+                )}
+              </div>
+              <div className="mt-2 px-1">
+                <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
+              </div>
+            </button>
+            {selectMode ? (
+              <div
+                className={`absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors ${isSelected ? "border-[#d4b16a] bg-[#d4b16a]" : "border-white/60 bg-black/30"}`}
+              >
+                {isSelected && <Check className="h-3 w-3 text-[#0a0a0b]" />}
+              </div>
+            ) : onSetFeatured && (
               <button
                 type="button"
-                onClick={() => onOpen(i)}
-                className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+                onClick={(e) => { e.stopPropagation(); onSetFeatured(isFeatured ? null : p.id); }}
+                title={isFeatured ? "カードから外す" : "カードのお気に入りに設定"}
+                className="absolute right-1.5 top-1.5 z-10 rounded-full p-1 shadow transition-colors"
+                style={{
+                  background: isFeatured ? "#d4b16a" : "rgba(0,0,0,0.3)",
+                  color: isFeatured ? "#fff" : "rgba(255,255,255,0.6)",
+                }}
               >
-                <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
-                  {url ? (
-                    <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:640px) 40vw, 50vw" className="object-cover" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                  )}
-                  {!p.is_public && (
-                    <div className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] text-white/80">
-                      <EyeOff className="h-2.5 w-2.5" />
-                      非公開
-                    </div>
-                  )}
-                </div>
-                <div className="mt-2 px-1">
-                  <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-                </div>
+                <Star className="h-3.5 w-3.5" fill={isFeatured ? "currentColor" : "none"} />
               </button>
-              {/* フィーチャー写真ボタン（常時表示・ピン留めで金色） */}
-              {onSetFeatured && (
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); onSetFeatured(isFeatured ? null : p.id); }}
-                  title={isFeatured ? "カードから外す" : "カードのお気に入りに設定"}
-                  className="absolute right-1.5 top-1.5 z-10 rounded-full p-1 shadow transition-colors"
-                  style={{
-                    background: isFeatured ? "#d4b16a" : "rgba(0,0,0,0.3)",
-                    color: isFeatured ? "#fff" : "rgba(255,255,255,0.6)",
-                  }}
-                >
-                  <Star className="h-3.5 w-3.5" fill={isFeatured ? "currentColor" : "none"} />
-                </button>
-              )}
-            </div>
+            )}
           </div>
         );
       })}
@@ -509,53 +499,55 @@ function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured }: {
   );
 }
 
-// ── Sortable Card ────────────────────────────────────────────
-function SortableCard({ photo, base }: { photo: ProfilePhoto; base: string | undefined }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: photo.id });
-  const url = photo.cdn_url ?? (photo.storage_path ? `${base}/storage/v1/object/public/photos/${photo.storage_path}` : null);
+type SortKey = "created_desc" | "created_asc" | "shot_desc" | "shot_asc";
 
-  return (
-    <div
-      ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition, opacity: isDragging ? 0.4 : 1 }}
-      className="rounded-xl bg-white p-2 pb-3 shadow-md"
-    >
-      <div
-        {...attributes}
-        {...listeners}
-        className="mb-1.5 flex cursor-grab items-center justify-center text-[#bbb] active:cursor-grabbing"
-      >
-        <GripVertical className="h-4 w-4" />
-      </div>
-      <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: photo.width && photo.height ? `${photo.width} / ${photo.height}` : "3 / 4" }}>
-        {url ? (
-          <Image src={url} alt={photo.title ?? "photo"} fill sizes="(min-width: 640px) 20vw, 50vw" className="object-cover" />
-        ) : (
-          <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-        )}
-      </div>
-      <div className="mt-2 px-1">
-        <PolaroidCaption model={photo.camera_model} specs={buildSpecs(photo)} />
-      </div>
-    </div>
-  );
+const SORT_LABELS: Record<SortKey, string> = {
+  created_desc: "投稿日が新しい順",
+  created_asc:  "投稿日が古い順",
+  shot_desc:    "撮影日が新しい順",
+  shot_asc:     "撮影日が古い順",
+};
+
+function sortPhotos(photos: ProfilePhoto[], key: SortKey): ProfilePhoto[] {
+  return [...photos].sort((a, b) => {
+    if (key === "created_desc") return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
+    if (key === "created_asc")  return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+    if (key === "shot_desc") {
+      const ta = a.shot_at ? new Date(a.shot_at).getTime() : 0;
+      const tb = b.shot_at ? new Date(b.shot_at).getTime() : 0;
+      return tb - ta;
+    }
+    if (key === "shot_asc") {
+      const ta = a.shot_at ? new Date(a.shot_at).getTime() : 0;
+      const tb = b.shot_at ? new Date(b.shot_at).getTime() : 0;
+      return ta - tb;
+    }
+    return 0;
+  });
 }
 
 // ── Photo Grid ───────────────────────────────────────────────
-function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFeaturedChange }: {
+function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFeaturedChange, ownerId }: {
   photos: ProfilePhoto[];
   featuredId?: string | null;
   onFeaturedChange?: (id: string | null) => void;
+  ownerId?: string;
 }) {
   const [photos, setPhotos] = useState(initialPhotos);
-  const [sortMode, setSortMode] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>("created_desc");
+  const [sortOpen, setSortOpen] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [deleting, setDeleting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [editPhoto, setEditPhoto] = useState<ProfilePhoto | null>(null);
   const [featuredId, setFeaturedId] = useState<string | null>(initialFeaturedId ?? null);
-  const photosRef = useRef(photos);
-  photosRef.current = photos;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
+
+  const sortedPhotos = useMemo(() => sortPhotos(photos, sortKey), [photos, sortKey]);
+  const sortedRef = useRef(sortedPhotos);
+  sortedRef.current = sortedPhotos;
 
   const handleSetFeatured = useCallback(async (id: string | null) => {
     setFeaturedId(id);
@@ -563,46 +555,47 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
     await updateFeaturedPhoto(id);
   }, [onFeaturedChange]);
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 5 } }),
-  );
-
-  const handleDragEnd = useCallback((event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    setPhotos((ps) => {
-      const oldIndex = ps.findIndex((p) => p.id === active.id);
-      const newIndex = ps.findIndex((p) => p.id === over.id);
-      return arrayMove(ps, oldIndex, newIndex);
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
     });
-  }, []);
+  }
 
-  const handleSaveOrder = useCallback(async () => {
-    setSaving(true);
-    await updatePhotoOrder(photosRef.current.map((p) => p.id));
-    setSaving(false);
-    setSortMode(false);
-  }, []);
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelectedIds(new Set());
+    setConfirmDelete(false);
+  }
+
+  async function handleBulkDelete() {
+    if (!selectedIds.size) return;
+    setDeleting(true);
+    const result = await deletePhotos([...selectedIds]);
+    if (!result.error) {
+      setPhotos((ps) => ps.filter((p) => !selectedIds.has(p.id)));
+      exitSelectMode();
+    }
+    setDeleting(false);
+  }
 
   const prev  = useCallback(() => setLightboxIndex((i) => (i != null && i > 0 ? i - 1 : i)), []);
-  const next  = useCallback(() => setLightboxIndex((i) => (i != null && i < photosRef.current.length - 1 ? i + 1 : i)), []);
+  const next  = useCallback(() => setLightboxIndex((i) => (i != null && i < sortedRef.current.length - 1 ? i + 1 : i)), []);
   const close = useCallback(() => setLightboxIndex(null), []);
 
   const handleDelete = useCallback(async (id: string) => {
     const result = await deletePhoto(id);
     if (result.error) return;
-    const newPhotos = photosRef.current.filter((p) => p.id !== id);
-    setPhotos(newPhotos);
-    if (newPhotos.length === 0) {
-      setLightboxIndex(null);
-    } else {
-      setLightboxIndex((idx) => (idx == null ? null : Math.min(idx, newPhotos.length - 1)));
-    }
+    setPhotos((ps) => {
+      const next = ps.filter((p) => p.id !== id);
+      setLightboxIndex((idx) => idx == null ? null : Math.min(idx, next.length - 1));
+      return next;
+    });
   }, []);
 
   const handleEdit = useCallback((id: string) => {
-    const photo = photosRef.current.find((p) => p.id === id);
+    const photo = sortedRef.current.find((p) => p.id === id);
     if (photo) setEditPhoto(photo);
   }, []);
 
@@ -612,7 +605,7 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
     setPhotos((ps) => ps.map((p) => (p.id === id ? { ...p, is_public: isPublic } : p)));
   }, []);
 
-  const lbPhotos: LightboxPhoto[] = photos.map((p) => ({
+  const lbPhotos: LightboxPhoto[] = sortedPhotos.map((p) => ({
     id: p.id,
     imageUrl: p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null),
     title: p.title,
@@ -621,6 +614,7 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
     isPublic: p.is_public,
     width: p.width,
     height: p.height,
+    posterId: ownerId,
   }));
 
   if (photos.length === 0) {
@@ -645,7 +639,7 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
         />
       )}
 
-      {lightboxIndex != null && !sortMode && (
+      {lightboxIndex != null && !selectMode && (
         <PhotoLightbox
           photos={lbPhotos}
           index={lightboxIndex}
@@ -658,62 +652,114 @@ function PhotoGrid({ photos: initialPhotos, featuredId: initialFeaturedId, onFea
         />
       )}
 
-      {/* 並び替えモード切替バー */}
+      {/* 確認ダイアログ */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4">
+          <div className="flex w-full max-w-xs flex-col gap-4 rounded-2xl border border-white/10 bg-[#121214] p-6">
+            <p className="text-sm text-[#ece8e1]">
+              {selectedIds.size}枚の写真を削除しますか？この操作は元に戻せません。
+            </p>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={handleBulkDelete}
+                disabled={deleting}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-red-500/80 px-4 py-2 text-xs font-medium text-white transition hover:bg-red-500 disabled:opacity-50"
+              >
+                {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                削除する
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmDelete(false)}
+                className="flex-1 rounded-lg border border-white/10 px-4 py-2 text-xs text-[#7a756d] transition hover:bg-white/5"
+              >
+                キャンセル
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ツールバー */}
       <div className="flex items-center justify-between border-b border-white/10 px-4 py-2 sm:px-6">
-        {sortMode ? (
+        {selectMode ? (
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#7a756d]">ドラッグして並び替え</span>
+            <span className="text-xs text-[#7a756d]">{selectedIds.size}枚選択中</span>
             <button
               type="button"
-              onClick={handleSaveOrder}
-              disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#ece8e1] px-3 py-1.5 text-xs font-semibold text-[#0a0a0b] transition hover:bg-white disabled:opacity-50"
+              onClick={() => selectedIds.size > 0 && setConfirmDelete(true)}
+              disabled={selectedIds.size === 0}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-red-500/20 px-3 py-1.5 text-xs font-medium text-red-300 transition hover:bg-red-500/30 disabled:opacity-40"
             >
-              {saving ? <Loader2 className="h-3 w-3 animate-spin" /> : <Save className="h-3 w-3" />}
-              保存
+              <Trash2 className="h-3 w-3" />
+              削除
             </button>
             <button
               type="button"
-              onClick={() => { setPhotos(initialPhotos); setSortMode(false); }}
+              onClick={exitSelectMode}
               className="text-xs text-[#7a756d] transition hover:text-[#ece8e1]"
             >
               キャンセル
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={() => setSortMode(true)}
-            className="inline-flex items-center gap-1.5 text-xs text-[#7a756d] transition hover:text-[#ece8e1]"
-          >
-            <ArrowUpDown className="h-3.5 w-3.5" />
-            並び替え
-          </button>
+          <div className="flex items-center gap-3">
+            {/* ソートドロップダウン */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setSortOpen((v) => !v)}
+                className="inline-flex items-center gap-1.5 text-xs text-[#7a756d] transition hover:text-[#ece8e1]"
+              >
+                {SORT_LABELS[sortKey]}
+                <ChevronDown className="h-3 w-3" />
+              </button>
+              {sortOpen && (
+                <div className="absolute left-0 top-full z-20 mt-1 min-w-[160px] overflow-hidden rounded-xl border border-white/10 bg-[#121214] shadow-xl">
+                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                    <button
+                      key={key}
+                      type="button"
+                      onClick={() => { setSortKey(key); setSortOpen(false); }}
+                      className={`flex w-full items-center gap-2 px-4 py-2.5 text-left text-xs transition hover:bg-white/5 ${sortKey === key ? "text-[#ece8e1]" : "text-[#7a756d]"}`}
+                    >
+                      {sortKey === key && <Check className="h-3 w-3 shrink-0" />}
+                      <span className={sortKey === key ? "" : "pl-5"}>{SORT_LABELS[key]}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectMode(true)}
+              className="text-xs text-[#7a756d] transition hover:text-[#ece8e1]"
+            >
+              選択
+            </button>
+          </div>
         )}
       </div>
 
-      {sortMode ? (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={photos.map((p) => p.id)} strategy={rectSortingStrategy}>
-            <div className="grid grid-cols-2 gap-3 p-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 sm:p-6">
-              {photos.map((p) => (
-                <SortableCard key={p.id} photo={p} base={base} />
-              ))}
-            </div>
-          </SortableContext>
-        </DndContext>
-      ) : (
-        <MasonryView photos={photos} base={base} onOpen={(i) => setLightboxIndex(i)} featuredId={featuredId} onSetFeatured={handleSetFeatured} />
-      )}
+      <MasonryView
+        photos={sortedPhotos}
+        base={base}
+        onOpen={(i) => { if (!selectMode) setLightboxIndex(i); }}
+        featuredId={featuredId}
+        onSetFeatured={selectMode ? undefined : handleSetFeatured}
+        selectMode={selectMode}
+        selectedIds={selectedIds}
+        onToggleSelect={toggleSelect}
+      />
     </>
   );
 }
 
 // ── Picked Photos Grid ────────────────────────────────────────
 function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
-  const gridRef = useRef<HTMLDivElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  useMasonryLayout(gridRef, [photos]);
 
   const lbPhotos: LightboxPhoto[] = useMemo(() => photos.map((p) => ({
     id: p.id,
@@ -743,47 +789,39 @@ function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
       {lightboxIndex != null && (
         <PhotoLightbox photos={lbPhotos} index={lightboxIndex} onClose={close} onPrev={prev} onNext={next} />
       )}
-      <div
-        ref={gridRef}
-        className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
-        style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
-      >
-        {photos.map((p, i) => {
-          const isWide = p.width && p.height && p.width > p.height;
-          return (
-            <div key={p.id} className={isWide ? "col-span-2" : ""}>
-              <div className="relative mb-3">
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(i)}
-                  className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
-                >
-                  <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
-                    {p.imageUrl ? (
-                      <Image src={p.imageUrl} alt={p.title ?? "photo"} fill sizes="(min-width:640px) 40vw, 50vw" className="object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                    )}
-                  </div>
-                  <div className="mt-2 px-1">
-                    <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-                  </div>
-                </button>
+      <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
+        {photos.map((p, i) => (
+          <div key={p.id} className="break-inside-avoid mb-3">
+            <button
+              type="button"
+              onClick={() => setLightboxIndex(i)}
+              className="w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+            >
+              <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
+                {p.imageUrl ? (
+                  <Image src={p.imageUrl} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                )}
               </div>
-            </div>
-          );
-        })}
+              <div className="mt-2 px-1">
+                <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
+              </div>
+            </button>
+          </div>
+        ))}
       </div>
     </>
   );
 }
 
 // ── Photo Section (album + grid toggle) ─────────────────────
-function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pickedPhotos }: {
+function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pickedPhotos, ownerId }: {
   photos: ProfilePhoto[];
   featuredId?: string | null;
   onFeaturedChange?: (id: string | null) => void;
   pickedPhotos: PickedPhoto[];
+  ownerId?: string;
 }) {
   const [view, setView] = useState<"album" | "grid" | "pick">("grid");
   const [lbAlbum, setLbAlbum] = useState<LightboxPhoto[]>([]);
@@ -871,7 +909,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
             <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
           </div>
         ) : (
-          <PhotoGrid photos={initialPhotos} featuredId={featuredId} onFeaturedChange={onFeaturedChange} />
+          <PhotoGrid photos={initialPhotos} featuredId={featuredId} onFeaturedChange={onFeaturedChange} ownerId={ownerId} />
         )
       )}
     </>
@@ -879,9 +917,9 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
 }
 
 // ── Main Component ───────────────────────────────────────────
-type Props = { profile: ProfileRow | null; photos: ProfilePhoto[]; pickedPhotos: PickedPhoto[] };
+type Props = { profile: ProfileRow | null; photos: ProfilePhoto[]; pickedPhotos: PickedPhoto[]; followerCount: number; followingCount: number };
 
-export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
+export function ProfileForm({ profile, photos, pickedPhotos, followerCount, followingCount }: Props) {
   const [editing, setEditing] = useState(false);
   const [showUpgrade, setShowUpgrade] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile?.avatar_url ?? null);
@@ -889,23 +927,13 @@ export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [cropFile, setCropFile] = useState<File | null>(null);
   const [featuredId, setFeaturedId] = useState<string | null>(profile?.featured_photo_id ?? null);
-  const [featuredPhotoUrl, setFeaturedPhotoUrl] = useState<string | null>(profile?.featured_photo_url ?? null);
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const gearInputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
 
   const handleFeaturedChange = useCallback((id: string | null) => {
     setFeaturedId(id);
-    if (id === null) {
-      setFeaturedPhotoUrl(null);
-    } else {
-      const p = photos.find((ph) => ph.id === id);
-      if (p) {
-        const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
-        setFeaturedPhotoUrl(p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null));
-      }
-    }
-  }, [photos]);
+  }, []);
 
   const cameraModels = useMemo(() => {
     const seen = new Set<string>();
@@ -952,7 +980,7 @@ export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
   }
 
   return (
-    <div className="mx-auto max-w-7xl">
+    <div className="w-full mx-auto max-w-7xl">
       {cropFile && (
         <AvatarCropModal
           file={cropFile}
@@ -966,20 +994,16 @@ export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
       <div className="border-b-2 border-white/10 px-4 py-8 sm:px-8">
         {!editing ? (
           /* 表示モード */
-          <div className="flex flex-col items-center space-y-5">
-            <ProfileCard
-              profile={{
-                id: profile?.id,
-                username: profile?.username ?? null,
-                display_name: profile?.display_name ?? null,
-                avatar_url: profile?.avatar_url ?? null,
-                bio: profile?.bio ?? null,
-                gear: profile?.gear ?? null,
-                plan: profile?.plan ?? "free",
-              }}
-              photos={photos}
+          <div className="flex flex-col items-center gap-5">
+            <ProfileHeader
+              profileId={profile?.id ?? ""}
+              avatarUrl={profile?.avatar_url ?? null}
+              displayName={profile?.display_name ?? null}
+              username={profile?.username ?? null}
+              bio={profile?.bio ?? null}
               photoCount={photos.length}
-              featuredPhotoUrl={featuredPhotoUrl}
+              followerCount={followerCount}
+              followingCount={followingCount}
             />
 
             {/* アクションボタン */}
@@ -1104,7 +1128,7 @@ export function ProfileForm({ profile, photos, pickedPhotos }: Props) {
       </div>
 
       {/* ── Photos ── */}
-      <PhotoSection photos={photos} featuredId={featuredId} onFeaturedChange={handleFeaturedChange} pickedPhotos={pickedPhotos} />
+      <PhotoSection photos={photos} featuredId={featuredId} onFeaturedChange={handleFeaturedChange} pickedPhotos={pickedPhotos} ownerId={profile?.id ?? undefined} />
     </div>
   );
 }

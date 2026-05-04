@@ -29,10 +29,11 @@ type Props = {
   profile: Profile;
   photos: Photo[];
   photoCount: number;
+  followerCount?: number;
   featuredPhotoUrl?: string | null;
 };
 
-export function ProfileCard({ profile, photos, photoCount, featuredPhotoUrl }: Props) {
+export function ProfileCard({ profile, photos, photoCount, followerCount, featuredPhotoUrl }: Props) {
   const initial = profile.display_name?.[0]?.toUpperCase() ?? "?";
   const dna     = computeDna(photos);
   const camera  = topCamera(photos);
@@ -151,6 +152,9 @@ export function ProfileCard({ profile, photos, photoCount, featuredPhotoUrl }: P
           {/* フィールドグリッド */}
           <div className="grid grid-cols-2 gap-x-4 gap-y-1">
             <Field label="Posts" value={String(photoCount)} />
+            {followerCount !== undefined && (
+              <Field label="Followers" value={String(followerCount)} />
+            )}
             {(profile.gear || camera) && (
               <Field label="Gear" value={profile.gear ?? camera!} />
             )}

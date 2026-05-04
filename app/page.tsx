@@ -35,7 +35,7 @@ export default async function Page() {
   const photoIds = (data as { id: string }[]).map((p) => p.id);
 
   // myProfileId の取得 / 投稿者プロフィール / picks を並列取得
-  const [myProfileResult, profilesResult, picksResult] = await Promise.all([
+  const [myProfileResult, profilesResult, picksResult, commentsResult] = await Promise.all([
     userId
       ? supabase.from("profiles").select("id").eq("clerk_user_id", userId).maybeSingle()
       : Promise.resolve(null),
@@ -46,12 +46,26 @@ export default async function Page() {
           .in("id", ownerIds)
       : Promise.resolve({ data: [] }),
     supabase.from("picks").select("photo_id, user_id").in("photo_id", photoIds),
+    supabase.from("comments").select("photo_id").in("photo_id", photoIds),
   ]);
 
   const myProfileId =
     myProfileResult && "data" in myProfileResult
       ? ((myProfileResult.data as { id: string } | null)?.id ?? null)
       : null;
+
+  // 自分がフォローしている投稿者IDを取得
+  const followedIds = new Set<string>();
+  if (myProfileId && ownerIds.length > 0) {
+    const { data: followRows } = await supabase
+      .from("follows")
+      .select("followee_id")
+      .eq("follower_id", myProfileId)
+      .in("followee_id", ownerIds);
+    for (const row of (followRows ?? []) as { followee_id: string }[]) {
+      followedIds.add(row.followee_id);
+    }
+  }
 
   const profileMap = new Map<
     string,
@@ -84,6 +98,15 @@ export default async function Page() {
       if (myProfileId && row.user_id === myProfileId) {
         myPickedIds.add(row.photo_id);
       }
+    }
+  }
+
+  const commentCounts: Record<string, number> = {};
+  const commentRows =
+    commentsResult && "data" in commentsResult ? commentsResult.data : null;
+  if (commentRows) {
+    for (const row of commentRows as { photo_id: string }[]) {
+      commentCounts[row.photo_id] = (commentCounts[row.photo_id] ?? 0) + 1;
     }
   }
 
@@ -125,6 +148,8 @@ export default async function Page() {
         posterAvatarUrl: profile?.avatar_url ?? null,
         pickCount: pickCounts[p.id] ?? 0,
         isPicked: myPickedIds.has(p.id),
+        isFollowing: followedIds.has(p.owner_id),
+        commentCount: commentCounts[p.id] ?? 0,
       };
     }),
   );

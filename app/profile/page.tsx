@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 export const unstable_instant = { prefetch: "static" };
 import { createAdminClient } from "@/lib/supabase-server";
 import { getPickedPhotos } from "@/app/actions/pick";
+import { getFollowStats } from "@/app/actions/follow";
 import type { ProfileRow, ProfilePhoto } from "@/app/actions/profile";
 import { ProfileForm } from "./profile-form";
 
@@ -28,7 +29,7 @@ export default async function ProfilePage() {
     .maybeSingle();
 
   if (!profileRow) {
-    return <ProfileForm profile={null} photos={[]} pickedPhotos={[]} />;
+    return <ProfileForm profile={null} photos={[]} pickedPhotos={[]} followerCount={0} followingCount={0} />;
   }
 
   const pr = profileRow as {
@@ -43,7 +44,7 @@ export default async function ProfilePage() {
   };
 
   // photos / picks / featured_photo を並列取得
-  const [photosResult, pickedPhotos, featuredResult] = await Promise.all([
+  const [photosResult, pickedPhotos, featuredResult, followStats] = await Promise.all([
     supabase
       .from("photos")
       .select(
@@ -60,6 +61,7 @@ export default async function ProfilePage() {
           .eq("id", pr.featured_photo_id)
           .maybeSingle()
       : Promise.resolve(null),
+    getFollowStats(pr.id),
   ]);
 
   const photos = (photosResult.data ?? []) as ProfilePhoto[];
@@ -85,5 +87,5 @@ export default async function ProfilePage() {
     featured_photo_url,
   };
 
-  return <ProfileForm profile={profile} photos={photos} pickedPhotos={pickedPhotos} />;
+  return <ProfileForm profile={profile} photos={photos} pickedPhotos={pickedPhotos} followerCount={followStats.followerCount} followingCount={followStats.followingCount} />;
 }

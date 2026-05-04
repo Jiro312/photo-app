@@ -1,10 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { Heart } from "lucide-react";
+import { Heart, MessageCircle } from "lucide-react";
 import { togglePick } from "@/app/actions/pick";
+import { toggleFollow } from "@/app/actions/follow";
+import { CommentSheet } from "@/components/comment-sheet";
 import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
 
 export type FeedPhoto = {
@@ -23,6 +25,8 @@ export type FeedPhoto = {
   posterAvatarUrl: string | null;
   pickCount: number;
   isPicked: boolean;
+  isFollowing: boolean;
+  commentCount: number;
 };
 
 function shuffle<T>(arr: T[]): T[] {
@@ -47,6 +51,7 @@ function PosterAvatar({ name, avatarUrl }: { name: string; avatarUrl: string | n
   );
 }
 
+// ── Feed Slide ────────────────────────────────────────────────
 function FeedSlide({
   photo,
   myProfileId,
@@ -58,6 +63,20 @@ function FeedSlide({
   const [count, setCount] = useState(photo.pickCount);
   const [loading, setLoading] = useState(false);
   const [showLoginHint, setShowLoginHint] = useState(false);
+  const [following, setFollowing] = useState(photo.isFollowing);
+  const [followPending, setFollowPending] = useState(false);
+  const [commentCount, setCommentCount] = useState(photo.commentCount);
+  const [showComments, setShowComments] = useState(false);
+
+  const isOwnPost = myProfileId !== null && myProfileId === photo.posterId;
+
+  const handleFollow = async () => {
+    if (!myProfileId) return;
+    setFollowPending(true);
+    const result = await toggleFollow(photo.posterId);
+    if (!result.error) setFollowing(result.following);
+    setFollowPending(false);
+  };
 
   const handlePick = async () => {
     if (!myProfileId) {
@@ -86,7 +105,15 @@ function FeedSlide({
   const posterName = photo.posterName ?? "No Name";
 
   return (
-    <div className="feed-slide flex flex-col items-center justify-center gap-4 px-4 py-6">
+    <div className="feed-slide flex flex-col items-center justify-center gap-4 px-4 pt-14 pb-6">
+      {showComments && (
+        <CommentSheet
+          photoId={photo.id}
+          myProfileId={myProfileId}
+          onClose={() => setShowComments(false)}
+          onCountChange={setCommentCount}
+        />
+      )}
       {/* Polaroid card */}
       <div className="w-full max-w-sm bg-white px-3 pb-4 pt-3 shadow-2xl">
         <div
@@ -127,21 +154,50 @@ function FeedSlide({
           <span className="text-sm text-[#ece8e1]">{posterName}</span>
         </Link>
 
-        <div className="flex flex-col items-center gap-0.5">
-          <button
-            type="button"
-            onClick={handlePick}
-            disabled={loading}
-            aria-label="Pick"
-            className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
-              picked
-                ? "bg-red-500/20 text-red-400"
-                : "bg-white/10 text-[#7a756d] hover:bg-white/20 hover:text-[#ece8e1]"
-            } disabled:opacity-60`}
-          >
-            <Heart className={`h-5 w-5 transition-transform ${picked ? "fill-red-400 scale-110" : ""}`} />
-          </button>
-          {count > 0 && <span className="text-xs text-[#7a756d]">{count}</span>}
+        <div className="flex items-center gap-2">
+          {myProfileId && !isOwnPost && (
+            <button
+              type="button"
+              onClick={handleFollow}
+              disabled={followPending}
+              className={`rounded-full border px-3 py-1 text-xs font-medium transition disabled:opacity-60 ${
+                following
+                  ? "border-white/15 text-[#7a756d] hover:border-red-400/30 hover:text-red-300"
+                  : "border-[rgba(212,177,106,0.4)] text-[#d4b16a] hover:border-[rgba(212,177,106,0.7)]"
+              }`}
+            >
+              {following ? "フォロー中" : "フォロー"}
+            </button>
+          )}
+
+          <div className="flex flex-col items-center gap-0.5">
+            <button
+              type="button"
+              onClick={() => setShowComments(true)}
+              aria-label="コメント"
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-[#7a756d] transition hover:bg-white/20 hover:text-[#ece8e1]"
+            >
+              <MessageCircle className="h-5 w-5" />
+            </button>
+            {commentCount > 0 && <span className="text-xs text-[#7a756d]">{commentCount}</span>}
+          </div>
+
+          <div className="flex flex-col items-center gap-0.5">
+            <button
+              type="button"
+              onClick={handlePick}
+              disabled={loading}
+              aria-label="Pick"
+              className={`flex h-10 w-10 items-center justify-center rounded-full transition-colors ${
+                picked
+                  ? "bg-red-500/20 text-red-400"
+                  : "bg-white/10 text-[#7a756d] hover:bg-white/20 hover:text-[#ece8e1]"
+              } disabled:opacity-60`}
+            >
+              <Heart className={`h-5 w-5 transition-transform ${picked ? "fill-red-400 scale-110" : ""}`} />
+            </button>
+            {count > 0 && <span className="text-xs text-[#7a756d]">{count}</span>}
+          </div>
         </div>
       </div>
 
@@ -168,6 +224,10 @@ export function FeedClient({
   photos: FeedPhoto[];
   myProfileId: string | null;
 }) {
+  const [tab, setTab] = useState<"all" | "following">("all");
+  const followingPhotos = useMemo(() => photos.filter((p) => p.isFollowing), [photos]);
+  const activePool = tab === "following" ? followingPhotos : photos;
+
   // SSR と初期描画はサーバーの順序をそのまま使い、マウント後に再シャッフル
   const [displayed, setDisplayed] = useState<FeedPhoto[]>(photos);
 
@@ -175,16 +235,29 @@ export function FeedClient({
     setDisplayed(shuffle(photos));
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
   const containerRef = useRef<HTMLDivElement>(null);
   const currentIdxRef = useRef(0);
   const isScrollingRef = useRef(false);
   const appendingRef = useRef(false);
   const poolRef = useRef(photos);
 
-  // Keep pool in sync if parent re-renders
+  // Keep pool in sync when tab or photos change
   useEffect(() => {
-    poolRef.current = photos;
-  }, [photos]);
+    poolRef.current = activePool;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, photos]);
+
+  function switchTab(newTab: "all" | "following") {
+    if (newTab === tab) return;
+    const newPool = newTab === "following" ? followingPhotos : photos;
+    poolRef.current = newPool;
+    setTab(newTab);
+    setDisplayed(shuffle(newPool));
+    appendingRef.current = false;
+    currentIdxRef.current = 0;
+    containerRef.current?.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   // Wheel: move exactly 1 slide at a time on desktop
   useEffect(() => {
@@ -218,7 +291,7 @@ export function FeedClient({
     currentIdxRef.current = idx;
 
     const total = c.querySelectorAll(".feed-slide").length;
-    if (idx >= total - 4 && !appendingRef.current && poolRef.current.length > 0) {
+    if (idx >= total - 4 && !appendingRef.current && poolRef.current.length > 1) {
       appendingRef.current = true;
       setDisplayed((prev) => [...prev, ...shuffle(poolRef.current)]);
       setTimeout(() => { appendingRef.current = false; }, 800);
@@ -232,19 +305,68 @@ export function FeedClient({
     return () => c.removeEventListener("scroll", onScroll);
   }, [onScroll]);
 
+  const tabBar = myProfileId !== null && (
+    <div
+      className="pointer-events-none fixed inset-x-0 z-10 flex justify-center md:left-[72px]"
+      style={{ top: "calc(44px + env(safe-area-inset-top) + 8px)" }}
+    >
+      <div className="pointer-events-auto inline-flex gap-1 rounded-full border border-white/15 bg-black/60 p-1 backdrop-blur-md">
+        <button
+          type="button"
+          onClick={() => switchTab("all")}
+          className={`rounded-full px-4 py-1 text-xs font-medium transition ${tab === "all" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+        >
+          全員
+        </button>
+        <button
+          type="button"
+          onClick={() => switchTab("following")}
+          className={`rounded-full px-4 py-1 text-xs font-medium transition ${tab === "following" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+        >
+          フォロー中
+        </button>
+      </div>
+    </div>
+  );
+
   if (photos.length === 0) {
     return (
-      <div className="feed-container flex items-center justify-center">
-        <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
-      </div>
+      <>
+        {tabBar}
+        <div className="feed-container flex items-center justify-center">
+          <p className="text-sm text-[#7a756d]">まだ投稿がありません</p>
+        </div>
+      </>
+    );
+  }
+
+  if (tab === "following" && followingPhotos.length === 0) {
+    return (
+      <>
+        {tabBar}
+        <div className="feed-container flex flex-col items-center justify-center gap-3 px-8 text-center">
+          <p className="text-sm font-medium text-[#ece8e1]">フォロー中のユーザーの投稿がありません</p>
+          <p className="text-xs text-[#7a756d]">ホームで気になる写真の投稿者をフォローしてみましょう</p>
+          <button
+            type="button"
+            onClick={() => switchTab("all")}
+            className="mt-2 rounded-full border border-white/15 px-4 py-1.5 text-xs text-[#ece8e1] transition hover:bg-white/10"
+          >
+            全員の投稿を見る
+          </button>
+        </div>
+      </>
     );
   }
 
   return (
-    <div ref={containerRef} className="feed-container">
-      {displayed.map((photo, i) => (
-        <FeedSlide key={`${photo.id}-${i}`} photo={photo} myProfileId={myProfileId} />
-      ))}
-    </div>
+    <>
+      {tabBar}
+      <div ref={containerRef} className="feed-container">
+        {displayed.map((photo, i) => (
+          <FeedSlide key={`${photo.id}-${i}`} photo={photo} myProfileId={myProfileId} />
+        ))}
+      </div>
+    </>
   );
 }

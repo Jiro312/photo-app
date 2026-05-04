@@ -2,13 +2,13 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Grid3X3, Heart, ImageOff, LayoutGrid, LibraryBig } from "lucide-react";
+import { Grid3X3, Heart, ImageOff, LayoutGrid, LibraryBig, UserMinus, UserPlus } from "lucide-react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
-import { ProfileCard } from "@/components/profile-card";
+import { ProfileHeader } from "@/components/profile-header";
 import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
-import { useMasonryLayout, MASONRY_ROW_PX } from "@/lib/use-masonry";
 import type { PublicProfile, ProfilePhoto } from "@/app/actions/profile";
 import type { PickedPhoto } from "@/app/actions/pick";
+import { toggleFollow } from "@/app/actions/follow";
 
 // ── Album helpers ────────────────────────────────────────────
 type AlbumPhoto = { id: string; imageUrl: string | null; title: string | null; camera_model: string | null; width: number | null; height: number | null };
@@ -125,38 +125,29 @@ function MasonryView({ photos, base, onOpen }: {
   base: string | undefined;
   onOpen: (i: number) => void;
 }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-  useMasonryLayout(gridRef, [photos]);
-
   return (
-    <div
-      ref={gridRef}
-      className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
-      style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
-    >
+    <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
       {photos.map((p, i) => {
         const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
-        const isWide = p.width && p.height && p.width > p.height;
+        const aspect = p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4";
         return (
-          <div key={p.id} className={isWide ? "col-span-2" : ""}>
-            <div className="relative mb-3">
-              <button
-                type="button"
-                onClick={() => onOpen(i)}
-                className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
-              >
-                <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
-                  {url ? (
-                    <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:640px) 40vw, 50vw" className="object-cover" />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                  )}
-                </div>
-                <div className="mt-2 px-1">
-                  <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-                </div>
-              </button>
-            </div>
+          <div key={p.id} className="break-inside-avoid mb-3">
+            <button
+              type="button"
+              onClick={() => onOpen(i)}
+              className="w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+            >
+              <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: aspect }}>
+                {url ? (
+                  <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                )}
+              </div>
+              <div className="mt-2 px-1">
+                <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
+              </div>
+            </button>
           </div>
         );
       })}
@@ -166,9 +157,7 @@ function MasonryView({ photos, base, onOpen }: {
 
 // ── Picked Grid ───────────────────────────────────────────────
 function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
-  const gridRef = useRef<HTMLDivElement>(null);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  useMasonryLayout(gridRef, [photos]);
 
   const lbPhotos: LightboxPhoto[] = useMemo(() => photos.map((p) => ({
     id: p.id,
@@ -198,33 +187,27 @@ function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
       {lightboxIndex != null && (
         <PhotoLightbox photos={lbPhotos} index={lightboxIndex} onClose={close} onPrev={prev} onNext={next} />
       )}
-      <div
-        ref={gridRef}
-        className="grid grid-cols-2 p-4 sm:grid-cols-4 lg:grid-cols-6 sm:p-6"
-        style={{ gridAutoRows: `${MASONRY_ROW_PX}px`, columnGap: 12, rowGap: 0 }}
-      >
+      <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
         {photos.map((p, i) => {
-          const isWide = p.width && p.height && p.width > p.height;
+          const aspect = p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4";
           return (
-            <div key={p.id} className={isWide ? "col-span-2" : ""}>
-              <div className="relative mb-3">
-                <button
-                  type="button"
-                  onClick={() => setLightboxIndex(i)}
-                  className="w-full rounded-xl bg-white p-2 pb-3 text-center shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
-                >
-                  <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
-                    {p.imageUrl ? (
-                      <Image src={p.imageUrl} alt={p.title ?? "photo"} fill sizes="(min-width:640px) 40vw, 50vw" className="object-cover" />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                    )}
-                  </div>
-                  <div className="mt-2 px-1">
-                    <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-                  </div>
-                </button>
-              </div>
+            <div key={p.id} className="break-inside-avoid mb-3">
+              <button
+                type="button"
+                onClick={() => setLightboxIndex(i)}
+                className="w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+              >
+                <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: aspect }}>
+                  {p.imageUrl ? (
+                    <Image src={p.imageUrl} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
+                  ) : (
+                    <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                  )}
+                </div>
+                <div className="mt-2 px-1">
+                  <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
+                </div>
+              </button>
             </div>
           );
         })}
@@ -234,7 +217,13 @@ function PickedGrid({ photos }: { photos: PickedPhoto[] }) {
 }
 
 // ── Photo Section ────────────────────────────────────────────
-function PhotoSection({ photos, pickedPhotos }: { photos: ProfilePhoto[]; pickedPhotos: PickedPhoto[] }) {
+function PhotoSection({ photos, pickedPhotos, posterId, posterName, posterAvatarUrl }: {
+  photos: ProfilePhoto[];
+  pickedPhotos: PickedPhoto[];
+  posterId: string;
+  posterName: string | null;
+  posterAvatarUrl: string | null;
+}) {
   const [view, setView] = useState<"album" | "grid" | "pick">("grid");
   const [lbAlbum, setLbAlbum] = useState<LightboxPhoto[]>([]);
   const [lbIndex, setLbIndex] = useState<number | null>(null);
@@ -250,7 +239,10 @@ function PhotoSection({ photos, pickedPhotos }: { photos: ProfilePhoto[]; picked
     specs: buildSpecs(p),
     width: p.width,
     height: p.height,
-  })), [photos, base]);
+    posterId,
+    posterName,
+    posterAvatarUrl,
+  })), [photos, base, posterId, posterName, posterAvatarUrl]);
 
   const albums: Album[] = useMemo(() => {
     const map = new Map<string, AlbumPhoto[]>();
@@ -343,32 +335,117 @@ function PhotoSection({ photos, pickedPhotos }: { photos: ProfilePhoto[]; picked
   );
 }
 
-// ── Main ─────────────────────────────────────────────────────
-type Props = { profile: PublicProfile; photos: ProfilePhoto[]; pickedPhotos: PickedPhoto[] };
+// ── Follow Button ─────────────────────────────────────────────
+function FollowButton({
+  followeeId,
+  initialIsFollowing,
+  count,
+  onCountChange,
+}: {
+  followeeId: string;
+  initialIsFollowing: boolean;
+  count: number;
+  onCountChange: (count: number) => void;
+}) {
+  const [isFollowing, setIsFollowing] = useState(initialIsFollowing);
+  const [pending, setPending] = useState(false);
 
-export function PublicProfileClient({ profile, photos, pickedPhotos }: Props) {
+  async function handleClick() {
+    setPending(true);
+    const result = await toggleFollow(followeeId);
+    if (!result.error) {
+      setIsFollowing(result.following);
+      onCountChange(result.count);
+    }
+    setPending(false);
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleClick}
+      disabled={pending}
+      className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-medium transition-all duration-200 disabled:opacity-60 ${
+        isFollowing
+          ? "border border-white/15 bg-white/5 text-[#ece8e1] hover:border-red-400/30 hover:bg-red-400/10 hover:text-red-300"
+          : "border border-[rgba(212,177,106,0.4)] bg-[rgba(212,177,106,0.1)] text-[#d4b16a] hover:bg-[rgba(212,177,106,0.2)]"
+      }`}
+    >
+      {isFollowing ? (
+        <>
+          <UserMinus className="h-4 w-4" />
+          フォロー中 · {count}
+        </>
+      ) : (
+        <>
+          <UserPlus className="h-4 w-4" />
+          フォロー · {count}
+        </>
+      )}
+    </button>
+  );
+}
+
+// ── Main ─────────────────────────────────────────────────────
+type Props = {
+  profile: PublicProfile;
+  photos: ProfilePhoto[];
+  pickedPhotos: PickedPhoto[];
+  initialIsFollowing: boolean;
+  initialFollowerCount: number;
+  initialFollowingCount: number;
+  myProfileId: string | null;
+};
+
+export function PublicProfileClient({
+  profile,
+  photos,
+  pickedPhotos,
+  initialIsFollowing,
+  initialFollowerCount,
+  initialFollowingCount,
+  myProfileId,
+}: Props) {
+  const [followerCount, setFollowerCount] = useState(initialFollowerCount);
+  const isOwnProfile = myProfileId === profile.id;
+
   return (
     <div className="mx-auto max-w-7xl">
       <div className="border-b-2 border-white/10 px-4 py-8 sm:px-8">
-        <div className="flex flex-col items-center space-y-5">
-          <ProfileCard
-            profile={{
-              id: profile.id,
-              username: profile.username,
-              display_name: profile.display_name,
-              avatar_url: profile.avatar_url,
-              bio: profile.bio,
-              gear: profile.gear,
-              plan: profile.plan,
-            }}
-            photos={photos}
+        <div className="flex flex-col items-center gap-5">
+          <ProfileHeader
+            profileId={profile.id}
+            avatarUrl={profile.avatar_url}
+            displayName={profile.display_name}
+            username={profile.username}
+            bio={profile.bio}
             photoCount={profile.photo_count}
-            featuredPhotoUrl={profile.featured_photo_url ?? null}
+            followerCount={followerCount}
+            followingCount={initialFollowingCount}
           />
+          {!isOwnProfile && myProfileId !== null && (
+            <FollowButton
+              followeeId={profile.id}
+              initialIsFollowing={initialIsFollowing}
+              count={followerCount}
+              onCountChange={setFollowerCount}
+            />
+          )}
+          {!isOwnProfile && myProfileId === null && (
+            <p className="text-xs text-[#7a756d]">
+              フォローするには<a href="/sign-in" className="ml-1 text-[#d4b16a] hover:underline">ログイン</a>が必要です
+            </p>
+          )}
         </div>
       </div>
 
-      <PhotoSection photos={photos} pickedPhotos={pickedPhotos} />
+      <PhotoSection
+        photos={photos}
+        pickedPhotos={pickedPhotos}
+        posterId={profile.id}
+        posterName={profile.display_name ?? profile.username}
+        posterAvatarUrl={profile.avatar_url}
+      />
     </div>
   );
 }

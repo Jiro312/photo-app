@@ -225,6 +225,41 @@ export async function deletePhoto(photoId: string): Promise<{ error?: string }> 
   return {};
 }
 
+export async function deletePhotos(photoIds: string[]): Promise<{ error?: string }> {
+  if (!photoIds.length) return {};
+  const { userId } = await auth();
+  if (!userId) return { error: "ログインが必要です" };
+
+  const supabase = createAdminClient();
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("clerk_user_id", userId)
+    .maybeSingle();
+  if (!profile) return { error: "プロフィールが見つかりません" };
+
+  const { data: photos } = await supabase
+    .from("photos")
+    .select("id, storage_path")
+    .in("id", photoIds)
+    .eq("owner_id", profile.id);
+  if (!photos?.length) return { error: "写真が見つかりません" };
+
+  await Promise.all(photos.map((p: { storage_path: string }) => deleteFromR2(p.storage_path)));
+
+  const { error } = await supabase
+    .from("photos")
+    .delete()
+    .in("id", photos.map((p: { id: string }) => p.id));
+  if (error) return { error: error.message };
+
+  revalidatePath("/profile");
+  revalidatePath("/");
+  revalidatePath("/portfolio");
+  return {};
+}
+
 export async function updatePhotoMeta(
   photoId: string,
   formData: FormData,

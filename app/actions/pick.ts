@@ -2,6 +2,7 @@
 
 import { auth } from "@clerk/nextjs/server";
 import { createAdminClient } from "@/lib/supabase-server";
+import { insertNotification } from "@/app/actions/notifications";
 
 export type PickedPhoto = {
   id: string;
@@ -50,6 +51,11 @@ export async function togglePick(
   } else {
     await supabase.from("picks").insert({ user_id: profileId, photo_id: photoId });
     picked = true;
+    // notify photo owner
+    const { data: photo } = await supabase.from("photos").select("owner_id").eq("id", photoId).maybeSingle();
+    if (photo?.owner_id) {
+      void insertNotification({ recipientId: photo.owner_id as string, actorId: profileId, type: "pick", photoId });
+    }
   }
 
   const { count } = await supabase

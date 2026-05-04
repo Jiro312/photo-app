@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { createAdminClient } from "@/lib/supabase-server";
-import { SearchClient, type SearchPhoto } from "./search-client";
+import { SearchClient, type SearchPhoto, type SearchUser } from "./search-client";
 
 export const metadata: Metadata = {
   title: "検索",
@@ -17,6 +17,7 @@ function shuffle<T>(arr: T[]): T[] {
 
 export default async function PortfolioPage() {
   let photos: SearchPhoto[] = [];
+  let users: SearchUser[] = [];
 
   try {
     const supabase = createAdminClient();
@@ -46,6 +47,13 @@ export default async function PortfolioPage() {
         }
       }
 
+      // photo count per owner (from public photos already fetched)
+      const photoCountMap = new Map<string, number>();
+      for (const p of data) {
+        const id = p.owner_id as string;
+        photoCountMap.set(id, (photoCountMap.get(id) ?? 0) + 1);
+      }
+
       photos = shuffle(data.map((p) => {
         const ownerId = p.owner_id as string;
         const profile = profileMap.get(ownerId) ?? null;
@@ -68,10 +76,19 @@ export default async function PortfolioPage() {
           posterId: ownerId,
         };
       }));
+
+      // build user list from the profiles we already have
+      users = [...profileMap.entries()].map(([id, pr]) => ({
+        id,
+        display_name: pr.display_name,
+        username: pr.username,
+        avatar_url: pr.avatar_url,
+        photoCount: photoCountMap.get(id) ?? 0,
+      }));
     }
   } catch (err) {
     console.error("portfolio fetch error:", err);
   }
 
-  return <SearchClient photos={photos} />;
+  return <SearchClient photos={photos} users={users} />;
 }

@@ -38,7 +38,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">アクセスログ</span>
-              ：IPアドレス、ブラウザ情報（サービス改善目的）
+              ：IPアドレス、ブラウザ情報など（ホスティングに利用するVercelで記録される可能性があります）
             </li>
           </ul>
         </Section>
@@ -69,7 +69,7 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">Supabase</span>
-              ：データベース（ユーザー情報・写真メタデータの管理）（
+              ：データベース（ユーザー情報・写真メタデータ・交流機能の情報の管理）（
               <a href="https://supabase.com/privacy" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
                 プライバシーポリシー
               </a>
@@ -79,6 +79,14 @@ export default function PrivacyPage() {
               <span className="font-medium text-[#ccc8c0]">Cloudflare R2</span>
               ：画像ファイルの保存・配信（
               <a href="https://www.cloudflare.com/privacypolicy/" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
+                プライバシーポリシー
+              </a>
+              ）
+            </li>
+            <li>
+              <span className="font-medium text-[#ccc8c0]">Vercel</span>
+              ：ホスティング（アクセスログが記録される可能性があります）（
+              <a href="https://vercel.com/legal/privacy-notice" target="_blank" rel="noopener noreferrer" className="text-[#d4b16a] underline underline-offset-2">
                 プライバシーポリシー
               </a>
               ）
@@ -94,8 +102,8 @@ export default function PrivacyPage() {
           <p>収集した情報は以下のように保管されます。</p>
           <ul className="mt-2 list-inside list-disc space-y-1 text-[#a8a39b]">
             <li>
-              <span className="font-medium text-[#ccc8c0]">ユーザー情報・写真メタデータ</span>
-              ：Supabase（米国）のデータベースに保存
+              <span className="font-medium text-[#ccc8c0]">ユーザー情報・写真メタデータ・交流機能の情報</span>
+              ：Supabase（日本・東京リージョン）のデータベースに保存
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">画像ファイル・アバター画像</span>
@@ -108,9 +116,10 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        <Section title="6. Cookie・ローカルストレージ">
+        <Section title="6. Cookie・ブラウザ内のキャッシュ">
           本サービスはセッション維持のためにCookieを使用します。
           ブラウザの設定でCookieを無効にすると、一部機能が利用できなくなる場合があります。
+          また、表示の高速化とオフライン表示のため、閲覧したページや画像をブラウザ内にキャッシュします。
         </Section>
 
         <Section title="7. ユーザーの権利">
@@ -123,7 +132,7 @@ export default function PrivacyPage() {
 
         <Section title="8. ポリシーの変更">
           本ポリシーは必要に応じて更新されることがあります。
-          重要な変更がある場合は、サービス内でお知らせします。
+          重要な変更がある場合は、このページで告知します。
           変更後も継続して本サービスを利用した場合、変更後のポリシーに同意したものとみなします。
         </Section>
 

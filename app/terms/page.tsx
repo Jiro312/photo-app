@@ -9,7 +9,7 @@ export default function TermsPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="mb-2 text-2xl font-bold text-[#f0ece8]">利用規約</h1>
-      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年4月22日</p>
+      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年12月22日</p>
 
       <div className="space-y-8 text-sm leading-7 text-[#b8b3ab]">
         <Section title="第1条（適用）">
@@ -58,7 +58,7 @@ export default function TermsPage() {
         </Section>
 
         <Section title="第8条（お問い合わせ）">
-          本規約に関するお問い合わせは、サービス内のお問い合わせ窓口までご連絡ください。
+          本規約に関するお問い合わせは、プライバシーポリシーに記載の公式Instagramまでご連絡ください。
         </Section>
       </div>
     </div>

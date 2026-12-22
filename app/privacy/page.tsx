@@ -9,7 +9,7 @@ export default function PrivacyPage() {
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="mb-2 text-2xl font-bold text-[#f0ece8]">プライバシーポリシー</h1>
-      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年4月22日</p>
+      <p className="mb-10 text-xs text-[#5c5852]">最終更新：2026年12月22日</p>
 
       <div className="space-y-8 text-sm leading-7 text-[#b8b3ab]">
         <Section title="1. 収集する情報">
@@ -21,16 +21,20 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">プロフィール情報</span>
-              ：表示名、ユーザーID、自己紹介文、アバター画像
+              ：表示名、ユーザーID、自己紹介文、使用機材、アバター画像
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">写真データ</span>
               ：アップロードされた画像ファイル
             </li>
             <li>
+              <span className="font-medium text-[#ccc8c0]">交流機能の情報</span>
+              ：コメント、フォロー、Pick（お気に入り）、通知の履歴
+            </li>
+            <li>
               <span className="font-medium text-[#ccc8c0]">EXIFメタデータ</span>
-              ：撮影日時・カメラ機種・レンズ情報・露出値（F値・シャッタースピード・ISO）・
-              <span className="text-[#d4b16a]">GPS位置情報（含まれる場合）</span>
+              ：撮影日時・カメラ機種・焦点距離・露出値（F値・シャッタースピード・ISO）。
+              <span className="text-[#d4b16a]">GPS位置情報は取得しません</span>
             </li>
             <li>
               <span className="font-medium text-[#ccc8c0]">アクセスログ</span>
@@ -49,10 +53,7 @@ export default function PrivacyPage() {
         </Section>
 
         <Section title="3. 位置情報について">
-          写真に含まれるGPS情報は、地図表示機能に使用されます。
-          公開設定の写真に付随するGPS情報は、他のユーザーからも閲覧可能になります。
-          位置情報を公開したくない場合は、アップロード前にEXIFデータを削除するか、
-          投稿を非公開に設定してください。
+          本サービスは、写真に含まれるGPS情報を取得・保存しません。
         </Section>
 
         <Section title="4. 第三者サービスへの提供">
@@ -102,7 +103,7 @@ export default function PrivacyPage() {
             </li>
           </ul>
           <p className="mt-3">
-            アカウントを削除した場合、登録情報および投稿データは削除されます
+            アカウントの削除をご依頼いただいた場合、登録情報および投稿データを削除します
             （Clerk上の認証情報はClerkのデータ保持ポリシーに従います）。
           </p>
         </Section>
@@ -116,7 +117,7 @@ export default function PrivacyPage() {
           <ul className="list-inside list-disc space-y-1 text-[#a8a39b]">
             <li>保有する個人情報の開示・訂正・削除を請求できます</li>
             <li>投稿した写真はプロフィールページからいつでも削除できます</li>
-            <li>アカウントの削除は設定ページから行えます</li>
+            <li>アカウントの削除をご希望の場合は、「9. お問い合わせ」の連絡先までご依頼ください</li>
           </ul>
         </Section>
 

@@ -5,7 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { Camera, Search, SlidersHorizontal, Users, X } from "lucide-react";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
-import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
+import { buildSpecs } from "@/components/polaroid-caption";
 
 export type SearchUser = {
   id: string;
@@ -54,13 +54,23 @@ function fLabel(n: number) { return `f/${n >= 10 ? n.toFixed(0) : String(n)}`; }
 function isoLabel(n: number) { return `ISO ${n}`; }
 function focalLabel(n: number) { return `${n}mm`; }
 
+function filterDisplay(key: keyof Filters, val: string): string {
+  if (!val) return "";
+  switch (key) {
+    case "fNumber": return fLabel(Number(val));
+    case "iso":     return isoLabel(Number(val));
+    case "focal":   return focalLabel(Number(val));
+    default:        return val;
+  }
+}
+
 function photoAspect(width: number | null, height: number | null): string {
   if (width && height) return `${width} / ${height}`;
   return "3 / 4";
 }
 
 const selectCls =
-  "h-9 w-full rounded-lg border border-white/10 bg-[#121214] px-3 text-xs text-[#ece8e1] outline-none transition focus:border-white/30 cursor-pointer";
+  "h-9 w-full rounded-lg border border-white/[0.08] bg-[#111113] px-3 text-xs text-[#ece8e1] outline-none transition focus:border-white/20 cursor-pointer";
 
 export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: SearchUser[] }) {
   const [mainTab, setMainTab] = useState<"photos" | "users">("photos");
@@ -97,6 +107,7 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
   }, [photos, filters]);
 
   const isFiltered = Object.values(filters).some(Boolean);
+  const activeFilterCount = Object.entries(filters).filter(([k, v]) => k !== "query" && Boolean(v)).length;
 
   const filteredUsers = useMemo(() => {
     const q = userQuery.toLowerCase();
@@ -138,77 +149,109 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
       )}
 
       {/* ── 検索バー（sticky） ── */}
-      <div className="sticky z-40 border-b border-white/5 bg-[#0a0a0b]/85 backdrop-blur-md px-4 py-3 sm:px-6" style={{ top: "var(--sticky-top)" }}>
+      <div className="sticky z-40 bg-[#0a0a0b]/92 backdrop-blur-md" style={{ top: "var(--sticky-top)" }}>
+        <div className="px-4 pt-4 pb-3 sm:px-5">
 
-        {/* 写真 / ユーザー タブ */}
-        <div className="mb-3 flex gap-1 rounded-xl border border-white/10 bg-[#121214] p-1 w-fit">
-          <button
-            type="button"
-            onClick={() => setMainTab("photos")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${mainTab === "photos" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
-          >
-            <Camera className="h-3.5 w-3.5" />
-            写真
-          </button>
-          <button
-            type="button"
-            onClick={() => setMainTab("users")}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${mainTab === "users" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
-          >
-            <Users className="h-3.5 w-3.5" />
-            ユーザー
-          </button>
-        </div>
+          {/* タブ + 件数 */}
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex gap-0.5 rounded-xl border border-white/[0.08] bg-[#111113] p-1">
+              <button
+                type="button"
+                onClick={() => setMainTab("photos")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${mainTab === "photos" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+              >
+                <Camera className="h-3.5 w-3.5" />
+                写真
+              </button>
+              <button
+                type="button"
+                onClick={() => setMainTab("users")}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${mainTab === "users" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+              >
+                <Users className="h-3.5 w-3.5" />
+                ユーザー
+              </button>
+            </div>
+            {mainTab === "photos" && (
+              <span className="text-xs text-[#3d3a36]">
+                {results.length !== photos.length ? `${results.length} / ${photos.length} 枚` : `${photos.length} 枚`}
+              </span>
+            )}
+          </div>
 
-        {mainTab === "photos" ? (
-          <div className="flex items-center gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7a756d]" />
+          {/* 検索バー */}
+          {mainTab === "photos" ? (
+            <div className="flex items-center gap-2">
+              <div className="relative flex-1">
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3d3a36]" />
+                <input
+                  type="search"
+                  value={filters.query}
+                  onChange={set("query")}
+                  placeholder="タイトル・メーカー・機種名で検索"
+                  className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#111113] pl-10 pr-4 text-sm text-[#ece8e1] placeholder-[#3d3a36] outline-none transition focus:border-white/20 focus:bg-[#161618]"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowFilters((v) => !v)}
+                className={`relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border transition ${
+                  showFilters || activeFilterCount > 0
+                    ? "border-white/20 bg-white/[0.07] text-[#ece8e1]"
+                    : "border-white/[0.08] bg-[#111113] text-[#5c5852] hover:border-white/15 hover:text-[#ece8e1]"
+                }`}
+              >
+                <SlidersHorizontal className="h-4 w-4" />
+                {activeFilterCount > 0 && (
+                  <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-[#d4b16a] text-[9px] font-bold text-[#0a0a0b]">
+                    {activeFilterCount}
+                  </span>
+                )}
+              </button>
+            </div>
+          ) : (
+            <div className="relative">
+              <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#3d3a36]" />
               <input
                 type="search"
-                value={filters.query}
-                onChange={set("query")}
-                placeholder="タイトル・メーカー・機種名で検索..."
-                className="h-10 w-full rounded-xl border border-white/10 bg-[#121214] pl-10 pr-4 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
+                value={userQuery}
+                onChange={(e) => setUserQuery(e.target.value)}
+                placeholder="ユーザー名・表示名で検索"
+                className="h-11 w-full rounded-xl border border-white/[0.08] bg-[#111113] pl-10 pr-4 text-sm text-[#ece8e1] placeholder-[#3d3a36] outline-none transition focus:border-white/20 focus:bg-[#161618]"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => setShowFilters((v) => !v)}
-              className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 h-10 text-xs transition ${
-                showFilters || isFiltered
-                  ? "border-white/30 text-[#ece8e1] bg-white/5"
-                  : "border-white/10 text-[#7a756d] hover:border-white/20 hover:text-[#ece8e1]"
-              }`}
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              フィルター
-              {isFiltered && (
-                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white/20 text-[10px] font-semibold">
-                  {Object.values(filters).filter(Boolean).length}
-                </span>
-              )}
-            </button>
-            <p className="hidden shrink-0 text-xs text-[#7a756d] sm:block">
-              {results.length} / {photos.length} 枚
-            </p>
-          </div>
-        ) : (
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#7a756d]" />
-            <input
-              type="search"
-              value={userQuery}
-              onChange={(e) => setUserQuery(e.target.value)}
-              placeholder="ユーザー名・表示名で検索..."
-              className="h-10 w-full rounded-xl border border-white/10 bg-[#121214] pl-10 pr-4 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30"
-            />
-          </div>
-        )}
+          )}
 
-        {/* フィルターパネル（写真タブのみ） */}
+          {/* アクティブフィルターチップ */}
+          {activeFilterCount > 0 && mainTab === "photos" && (
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+              {(Object.entries(filters) as [keyof Filters, string][])
+                .filter(([k, v]) => k !== "query" && v)
+                .map(([key, val]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setFilters((f) => ({ ...f, [key]: "" }))}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[11px] text-[#ece8e1] transition hover:bg-white/10"
+                  >
+                    {filterDisplay(key, val)}
+                    <X className="h-2.5 w-2.5 shrink-0 text-[#7a756d]" />
+                  </button>
+                ))}
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, make: "", model: "", shutter: "", fNumber: "", iso: "", focal: "" }))}
+                className="text-[11px] text-[#5c5852] transition hover:text-[#ece8e1]"
+              >
+                すべて解除
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* フィルターパネル */}
         {mainTab === "photos" && showFilters && (
-          <div className="mt-3 rounded-xl border border-white/10 bg-[#0d0d0e] p-4">
+          <div className="border-t border-white/[0.06] px-4 py-4 sm:px-5">
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {([
                 { label: "メーカー",   key: "make"    as const, opts: makes,    fmt: String },
@@ -218,8 +261,8 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
                 { label: "ISO",        key: "iso"     as const, opts: isos,     fmt: (v: unknown) => isoLabel(v as number) },
                 { label: "焦点距離",   key: "focal"   as const, opts: focals,   fmt: (v: unknown) => focalLabel(v as number) },
               ]).map(({ label, key, opts, fmt }) => (
-                <div key={key} className="flex flex-col gap-1">
-                  <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">{label}</label>
+                <div key={key} className="flex flex-col gap-1.5">
+                  <label className="text-[10px] font-medium uppercase tracking-widest text-[#3d3a36]">{label}</label>
                   <select value={filters[key]} onChange={set(key)} className={selectCls}>
                     <option value="">すべて</option>
                     {(opts as unknown[]).map((v) => (
@@ -229,18 +272,10 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
                 </div>
               ))}
             </div>
-            {isFiltered && (
-              <button
-                type="button"
-                onClick={() => setFilters(EMPTY)}
-                className="mt-3 inline-flex items-center gap-1.5 text-xs text-[#7a756d] transition hover:text-[#ece8e1]"
-              >
-                <X className="h-3 w-3" />
-                フィルターをリセット
-              </button>
-            )}
           </div>
         )}
+
+        <div className="border-b border-white/[0.06]" />
       </div>
 
       {/* ── コンテンツ ── */}
@@ -286,7 +321,7 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
         </div>
       ) : (
         /* 写真マソンリー */
-        <div className="px-4 py-6 sm:px-6">
+        <div className="px-3 py-4 sm:px-4">
           {results.length === 0 ? (
             <div className="flex flex-col items-center gap-3 py-24 text-center">
               <Search className="h-10 w-10 text-[#7a756d]" strokeWidth={1} />
@@ -298,23 +333,22 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
               )}
             </div>
           ) : (
-            <div className="columns-2 gap-3 sm:columns-3 lg:columns-4 xl:columns-5">
+            <div className="columns-2 gap-2.5 sm:columns-3 lg:columns-4 xl:columns-5">
               {results.map((p, i) => (
                 <div
                   key={p.id}
-                  className="photo-in break-inside-avoid mb-3"
-                  style={{ animationDelay: `${Math.min(i * 30, 500)}ms` }}
+                  className="photo-in break-inside-avoid mb-2.5"
+                  style={{ animationDelay: `${Math.min(i * 20, 400)}ms` }}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setLightboxIndex(i)}
-                    onMouseEnter={() => {
-                      if (p.imageUrl) { const img = new window.Image(); img.src = p.imageUrl; }
-                    }}
-                    className="w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
-                  >
-                    <div
-                      className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]"
+                  <div className="group overflow-hidden rounded-2xl bg-[#111113] transition-shadow duration-300 hover:shadow-[0_8px_32px_rgba(0,0,0,0.5)]">
+                    {/* 画像 */}
+                    <button
+                      type="button"
+                      onClick={() => setLightboxIndex(i)}
+                      onMouseEnter={() => {
+                        if (p.imageUrl) { const img = new window.Image(); img.src = p.imageUrl; }
+                      }}
+                      className="relative block w-full overflow-hidden"
                       style={{ aspectRatio: photoAspect(p.width, p.height) }}
                     >
                       {p.imageUrl ? (
@@ -322,17 +356,49 @@ export function SearchClient({ photos, users }: { photos: SearchPhoto[]; users: 
                           src={p.imageUrl}
                           alt={p.title ?? "photo"}
                           fill
-                          sizes="(min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 640px) 33vw, 50vw"
-                          className="object-cover"
+                          sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw"
+                          className="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                       ) : (
-                        <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
+                        <div className="flex h-full w-full items-center justify-center bg-[#1a1a1b] text-[#555]">—</div>
+                      )}
+                    </button>
+
+                    {/* カード情報 */}
+                    <div className="px-3 py-2.5">
+                      {p.title && (
+                        <p className="mb-1 truncate text-[13px] font-medium text-[#ece8e1]">{p.title}</p>
+                      )}
+                      {p.camera_model && (
+                        <p className="truncate text-[11px] text-[#7a756d]">
+                          Shot on <span className="font-medium text-[#a09b94]">{p.camera_model}</span>
+                        </p>
+                      )}
+                      {buildSpecs(p) && (
+                        <p className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-[#4a4642]">
+                          {buildSpecs(p)}
+                        </p>
+                      )}
+                      {p.posterName && (
+                        <Link
+                          href={`/u/${p.posterId}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="mt-2 flex items-center gap-1.5 transition-opacity hover:opacity-70"
+                        >
+                          <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full bg-[#1d1d22]">
+                            {p.posterAvatarUrl ? (
+                              <Image src={p.posterAvatarUrl} alt="" fill className="object-cover" sizes="20px" />
+                            ) : (
+                              <span className="flex h-full w-full items-center justify-center text-[9px] font-medium text-[#7a756d]">
+                                {p.posterName[0].toUpperCase()}
+                              </span>
+                            )}
+                          </div>
+                          <span className="truncate text-[11px] text-[#5c5852]">{p.posterName}</span>
+                        </Link>
                       )}
                     </div>
-                    <div className="mt-2 px-1">
-                      <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-                    </div>
-                  </button>
+                  </div>
                 </div>
               ))}
             </div>

@@ -7,7 +7,10 @@ export default async function SignInPage() {
   if (userId) redirect("/");
 
   return (
-    <div className="flex min-h-[calc(100dvh-8rem)] items-center justify-center">
+    <div
+      className="flex items-center justify-center"
+      style={{ minHeight: "calc(100dvh - 44px - env(safe-area-inset-top) - 49px - env(safe-area-inset-bottom))" }}
+    >
       <SignIn />
     </div>
   );

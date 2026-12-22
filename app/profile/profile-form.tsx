@@ -2,14 +2,14 @@
 
 import Image from "next/image";
 import { useActionState, useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import { Camera, ChevronDown, Eye, EyeOff, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Zap, Star, Heart, Trash2 } from "lucide-react";
+import { BarChart3, Camera, ChevronDown, Eye, EyeOff, ImageOff, LayoutGrid, LibraryBig, Loader2, LogOut, Pencil, Save, X, Grid3X3, Check, Plus, Minus, Star, Heart, Trash2 } from "lucide-react";
 import { SignOutButton } from "@clerk/nextjs";
 import { upsertProfile, uploadAvatar, deletePhoto, deletePhotos, updatePhotoMeta, togglePhotoVisibility, updateFeaturedPhoto, type ProfileRow, type ProfilePhoto } from "@/app/actions/profile";
 import type { PickedPhoto } from "@/app/actions/pick";
 import { PhotoLightbox, type LightboxPhoto } from "@/components/photo-lightbox";
 import { PolaroidCaption, buildSpecs } from "@/components/polaroid-caption";
 import { ProfileHeader } from "@/components/profile-header";
-import { UpgradeModal } from "@/components/upgrade-modal";
+import { AnalyticsClient } from "@/components/analytics-client";
 
 // ── Avatar Crop Modal ─────────────────────────────────────────
 type CropModalProps = {
@@ -120,21 +120,35 @@ function AvatarCropModal({ file, onConfirm, onCancel }: CropModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4">
-      <div className="flex w-full max-w-sm flex-col gap-5 rounded-2xl border border-white/10 bg-[#121214] p-6 shadow-2xl">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-[#ece8e1]">アイコンをトリミング</h2>
-          <button type="button" onClick={onCancel} className="text-[#7a756d] transition hover:text-[#ece8e1]">
+    <div className="fixed inset-0 z-[200] flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
+      <div className="flex w-full max-w-sm flex-col overflow-hidden rounded-t-3xl border border-white/[0.07] bg-[#0f0f11] sm:rounded-3xl">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-white/[0.07] px-5 py-4">
+          <button
+            type="button"
+            onClick={onCancel}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-[#ece8e1] transition hover:bg-white/[0.13]"
+          >
             <X className="h-4 w-4" />
+          </button>
+          <h2 className="text-sm font-semibold text-[#ece8e1]">アイコンをトリミング</h2>
+          <button
+            type="button"
+            onClick={handleConfirm}
+            disabled={!imgEl}
+            className="inline-flex h-8 items-center rounded-full bg-[#ece8e1] px-5 text-xs font-semibold text-[#0a0a0b] transition hover:bg-white disabled:opacity-40"
+          >
+            確定
           </button>
         </div>
 
-        <p className="text-xs text-[#7a756d]">ドラッグで位置調整・スライダーでズーム</p>
+        {/* Body */}
+        <div className="flex flex-col items-center gap-5 px-6 py-7">
+          <p className="text-[11px] text-[#7a756d]">ドラッグで位置・スライダーでズーム調整</p>
 
-        {/* 円形プレビュー */}
-        <div className="flex justify-center">
+          {/* Circle preview */}
           <div
-            className="relative overflow-hidden rounded-full border-2 border-white/20 bg-[#0a0a0b]"
+            className="relative overflow-hidden rounded-full bg-[#0a0a0c]"
             style={{ width: CIRCLE_SIZE, height: CIRCLE_SIZE, cursor: dragging ? "grabbing" : "grab" }}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -153,57 +167,40 @@ function AvatarCropModal({ file, onConfirm, onCancel }: CropModalProps) {
                 <Loader2 className="h-6 w-6 animate-spin text-[#7a756d]" />
               </div>
             )}
+            <div className="pointer-events-none absolute inset-0 rounded-full ring-2 ring-white/20" />
+          </div>
+
+          {/* Zoom controls */}
+          <div className="flex w-full items-center gap-3">
+            <button
+              type="button"
+              aria-label="ズームアウト"
+              onClick={() => setZoom((z) => Math.max(ZOOM_MIN, Math.round((z - 0.1) * 100) / 100))}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#7a756d] transition hover:border-white/30 hover:text-[#ece8e1]"
+            >
+              <Minus className="h-3.5 w-3.5" />
+            </button>
+            <input
+              type="range"
+              min={ZOOM_MIN}
+              max={ZOOM_MAX}
+              step={ZOOM_STEP}
+              value={zoom}
+              onChange={(e) => setZoom(Number(e.target.value))}
+              className="h-1 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[#ece8e1]"
+            />
+            <button
+              type="button"
+              aria-label="ズームイン"
+              onClick={() => setZoom((z) => Math.min(ZOOM_MAX, Math.round((z + 0.1) * 100) / 100))}
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/10 text-[#7a756d] transition hover:border-white/30 hover:text-[#ece8e1]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
 
-        {/* ズームコントロール */}
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-label="ズームアウト"
-            onClick={() => setZoom((z) => Math.max(ZOOM_MIN, Math.round((z - 0.1) * 100) / 100))}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#7a756d] transition hover:border-white/30 hover:text-[#ece8e1]"
-          >
-            <Minus className="h-3.5 w-3.5" />
-          </button>
-          <input
-            type="range"
-            min={ZOOM_MIN}
-            max={ZOOM_MAX}
-            step={ZOOM_STEP}
-            value={zoom}
-            onChange={(e) => setZoom(Number(e.target.value))}
-            className="h-1 w-full cursor-pointer appearance-none rounded-full bg-white/10 accent-[#ece8e1]"
-          />
-          <button
-            type="button"
-            aria-label="ズームイン"
-            onClick={() => setZoom((z) => Math.min(ZOOM_MAX, Math.round((z + 0.1) * 100) / 100))}
-            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/10 text-[#7a756d] transition hover:border-white/30 hover:text-[#ece8e1]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-          </button>
-        </div>
-
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={handleConfirm}
-            disabled={!imgEl}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border-2 border-white/10 px-4 py-2.5 text-xs font-medium text-[#ece8e1] transition hover:bg-white/10 disabled:opacity-40"
-          >
-            <Check className="h-3.5 w-3.5" />
-            確定
-          </button>
-          <button
-            type="button"
-            onClick={onCancel}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border-2 border-white/10 px-4 py-2.5 text-xs font-medium text-[#7a756d] transition hover:bg-white/5"
-          >
-            <X className="h-3.5 w-3.5" />
-            キャンセル
-          </button>
-        </div>
+        <div className="h-4" />
       </div>
     </div>
   );
@@ -322,7 +319,7 @@ function EditPhotoModal({ photo, onClose, onSave }: {
 }
 
 // ── Album helpers ────────────────────────────────────────────
-type AlbumPhoto = { id: string; imageUrl: string | null; title: string | null; camera_model: string | null; width: number | null; height: number | null };
+type AlbumPhoto = { id: string; imageUrl: string | null; title: string | null; camera_model: string | null; width: number | null; height: number | null; shutter_speed: string | null; f_number: number | null; iso: number | null; focal_length_mm: number | null };
 type Album = { cameraModel: string; photos: AlbumPhoto[] };
 
 const STACK_MAX = 5;
@@ -431,7 +428,7 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
   );
 }
 
-// ── Masonry View ─────────────────────────────────────────────
+// ── Grid View ─────────────────────────────────────────────────
 function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured, selectMode, selectedIds, onToggleSelect }: {
   photos: ProfilePhoto[];
   base: string | undefined;
@@ -443,54 +440,41 @@ function MasonryView({ photos, base, onOpen, featuredId, onSetFeatured, selectMo
   onToggleSelect?: (id: string) => void;
 }) {
   return (
-    <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
+    <div className="grid grid-cols-3 gap-0.5 lg:grid-cols-4 xl:grid-cols-5">
       {photos.map((p, i) => {
         const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
-        const isFeatured = featuredId === p.id;
         const isSelected = selectedIds?.has(p.id) ?? false;
         return (
-          <div key={p.id} className="break-inside-avoid mb-3 relative">
+          <div key={p.id} className="relative">
             <button
               type="button"
               onClick={() => selectMode ? onToggleSelect?.(p.id) : onOpen(i)}
-              className={`w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 ${selectMode ? "cursor-pointer" : "hover:scale-[1.02] hover:shadow-xl"} ${isSelected ? "ring-2 ring-[#d4b16a]" : ""}`}
+              className={`group relative block w-full aspect-square overflow-hidden bg-[#1a1a1b] transition-opacity ${selectMode ? "cursor-pointer" : "hover:opacity-85"} ${isSelected ? "ring-2 ring-inset ring-[#d4b16a]" : ""}`}
             >
-              <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4" }}>
-                {url ? (
-                  <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                )}
-                {!p.is_public && (
-                  <div className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] text-white/80">
-                    <EyeOff className="h-2.5 w-2.5" />
-                    非公開
-                  </div>
-                )}
-              </div>
-              <div className="mt-2 px-1">
-                <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-              </div>
+              {url ? (
+                <Image
+                  src={url}
+                  alt={p.title ?? "photo"}
+                  fill
+                  sizes="(min-width:1280px) 18vw, (min-width:1024px) 22vw, 33vw"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[#555]">—</div>
+              )}
+              {!p.is_public && (
+                <div className="absolute left-1.5 top-1.5 flex items-center gap-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[9px] text-white/80">
+                  <EyeOff className="h-2.5 w-2.5" />
+                  非公開
+                </div>
+              )}
             </button>
-            {selectMode ? (
+            {selectMode && (
               <div
-                className={`absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors ${isSelected ? "border-[#d4b16a] bg-[#d4b16a]" : "border-white/60 bg-black/30"}`}
+                className={`pointer-events-none absolute right-1.5 top-1.5 z-10 flex h-5 w-5 items-center justify-center rounded-full border-2 transition-colors ${isSelected ? "border-[#d4b16a] bg-[#d4b16a]" : "border-white/60 bg-black/30"}`}
               >
                 {isSelected && <Check className="h-3 w-3 text-[#0a0a0b]" />}
               </div>
-            ) : onSetFeatured && (
-              <button
-                type="button"
-                onClick={(e) => { e.stopPropagation(); onSetFeatured(isFeatured ? null : p.id); }}
-                title={isFeatured ? "カードから外す" : "カードのお気に入りに設定"}
-                className="absolute right-1.5 top-1.5 z-10 rounded-full p-1 shadow transition-colors"
-                style={{
-                  background: isFeatured ? "#d4b16a" : "rgba(0,0,0,0.3)",
-                  color: isFeatured ? "#fff" : "rgba(255,255,255,0.6)",
-                }}
-              >
-                <Star className="h-3.5 w-3.5" fill={isFeatured ? "currentColor" : "none"} />
-              </button>
             )}
           </div>
         );
@@ -823,7 +807,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
   pickedPhotos: PickedPhoto[];
   ownerId?: string;
 }) {
-  const [view, setView] = useState<"album" | "grid" | "pick">("grid");
+  const [view, setView] = useState<"album" | "grid" | "pick" | "analytics">("grid");
   const [lbAlbum, setLbAlbum] = useState<LightboxPhoto[]>([]);
   const [lbIndex, setLbIndex] = useState<number | null>(null);
   const cardW = useCardWidth();
@@ -835,7 +819,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
       const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
       const key = p.camera_model ?? "その他";
       if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push({ id: p.id, imageUrl: url, title: p.title, camera_model: p.camera_model, width: p.width, height: p.height });
+      map.get(key)!.push({ id: p.id, imageUrl: url, title: p.title, camera_model: p.camera_model, width: p.width, height: p.height, shutter_speed: p.shutter_speed, f_number: p.f_number, iso: p.iso, focal_length_mm: p.focal_length_mm });
     }
     return [...map.entries()]
       .sort((a, b) => b[1].length - a[1].length)
@@ -843,7 +827,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
   }, [initialPhotos, base]);
 
   function openAlbum(album: Album, i: number) {
-    setLbAlbum(album.photos.map((p) => ({ id: p.id, imageUrl: p.imageUrl, title: p.title, camera_model: p.camera_model, specs: "", width: p.width, height: p.height })));
+    setLbAlbum(album.photos.map((p) => ({ id: p.id, imageUrl: p.imageUrl, title: p.title, camera_model: p.camera_model, specs: buildSpecs(p), width: p.width, height: p.height })));
     setLbIndex(i);
   }
 
@@ -858,7 +842,7 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
       )}
 
       {/* トグル */}
-      <div className="flex justify-center border-b border-white/10 py-3">
+      <div className="flex items-center justify-center border-b border-white/10 py-3 px-4">
         <div className="inline-flex rounded-xl border border-white/10 bg-[#121214] p-1 gap-1">
           <button
             type="button"
@@ -884,10 +868,22 @@ function PhotoSection({ photos: initialPhotos, featuredId, onFeaturedChange, pic
             <Heart className="h-3.5 w-3.5" />
             Pick
           </button>
+          <button
+            type="button"
+            onClick={() => setView("analytics")}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition ${view === "analytics" ? "bg-white/10 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+          >
+            <BarChart3 className="h-3.5 w-3.5" />
+            分析
+          </button>
         </div>
       </div>
 
-      {view === "pick" ? (
+      {view === "analytics" ? (
+        <div className="px-4 py-6 sm:px-8">
+          <AnalyticsClient photos={initialPhotos} />
+        </div>
+      ) : view === "pick" ? (
         <PickedGrid photos={pickedPhotos} />
       ) : view === "album" ? (
         <div className="flex flex-wrap justify-center gap-x-18 gap-y-28 px-6 pt-28 pb-16 sm:gap-x-30 sm:px-10">
@@ -921,7 +917,6 @@ type Props = { profile: ProfileRow | null; photos: ProfilePhoto[]; pickedPhotos:
 
 export function ProfileForm({ profile, photos, pickedPhotos, followerCount, followingCount }: Props) {
   const [editing, setEditing] = useState(false);
-  const [showUpgrade, setShowUpgrade] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(profile?.avatar_url ?? null);
   const [avatarUrl, setAvatarUrl] = useState<string>(profile?.avatar_url ?? "");
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
@@ -930,6 +925,7 @@ export function ProfileForm({ profile, photos, pickedPhotos, followerCount, foll
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const gearInputRef = useRef<HTMLInputElement>(null);
   const [isPending, startTransition] = useTransition();
+  const [bioLength, setBioLength] = useState(profile?.bio?.length ?? 0);
 
   const handleFeaturedChange = useCallback((id: string | null) => {
     setFeaturedId(id);
@@ -988,143 +984,199 @@ export function ProfileForm({ profile, photos, pickedPhotos, followerCount, foll
           onCancel={() => setCropFile(null)}
         />
       )}
-      <UpgradeModal open={showUpgrade} onClose={() => setShowUpgrade(false)} />
 
-      {/* ── Profile Header ── */}
-      <div className="border-b-2 border-white/10 px-4 py-8 sm:px-8">
-        {!editing ? (
-          /* 表示モード */
-          <div className="flex flex-col items-center gap-5">
-            <ProfileHeader
-              profileId={profile?.id ?? ""}
-              avatarUrl={profile?.avatar_url ?? null}
-              displayName={profile?.display_name ?? null}
-              username={profile?.username ?? null}
-              bio={profile?.bio ?? null}
-              photoCount={photos.length}
-              followerCount={followerCount}
-              followingCount={followingCount}
-            />
-
-            {/* アクションボタン */}
-            <div className="flex flex-wrap justify-center gap-3">
-              <button
-                type="button"
-                onClick={() => setEditing(true)}
-                className="inline-flex items-center gap-2 rounded-lg border-2 border-white/10 px-4 py-1.5 text-xs font-medium text-[#ece8e1] transition hover:bg-white/10"
-              >
-                <Pencil className="h-3 w-3" />
-                プロフィールを編集
-              </button>
-              {(profile?.plan ?? "free") === "free" && (
-                <button
-                  type="button"
-                  onClick={() => setShowUpgrade(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#ece8e1] px-4 py-1.5 text-xs font-semibold text-[#0a0a0b] transition hover:bg-white"
-                >
-                  <Zap className="h-3 w-3" />
-                  Proへアップグレード
-                </button>
-              )}
-              <SignOutButton>
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/10 px-4 py-1.5 text-xs font-medium text-[#7a756d] transition hover:bg-white/10 hover:text-[#ece8e1] md:hidden"
-                >
-                  <LogOut className="h-3 w-3" />
-                  ログアウト
-                </button>
-              </SignOutButton>
-            </div>
-          </div>
-        ) : (
-          /* 編集モード */
+      {/* ── Edit Profile Modal ── */}
+      {editing && (
+        <div
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm"
+          onClick={(e) => { if (e.target === e.currentTarget) handleCancel(); }}
+        >
           <form
             action={(fd) => {
               fd.set("avatar_url", avatarUrl);
               startTransition(() => { formAction(fd); setEditing(false); });
             }}
-            className="flex flex-col gap-6 sm:flex-row sm:items-start sm:gap-10"
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-white/[0.07] bg-[#0f0f11] sm:rounded-3xl"
+            style={{ maxHeight: "92dvh" }}
           >
-            {/* Avatar edit */}
-            <div className="flex flex-col items-center gap-2">
+            {/* Sticky header */}
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-white/[0.07] bg-[#0f0f11] px-5 py-4">
               <button
                 type="button"
-                onClick={() => avatarInputRef.current?.click()}
-                className="group relative shrink-0 overflow-hidden rounded-full border-2 border-white/10 bg-[#121214]"
-                style={{ width: 96, height: 96 }}
+                onClick={handleCancel}
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.07] text-[#ece8e1] transition hover:bg-white/[0.13]"
               >
-                {avatarPreview
-                  ? <Image src={avatarPreview} alt="avatar" fill className="object-cover" sizes="96px" unoptimized />
-                  : <span className="flex h-full w-full items-center justify-center text-2xl text-[#7a756d]">{initial}</span>
-                }
-                <span className="absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition group-hover:opacity-100">
-                  {uploadingAvatar
-                    ? <Loader2 className="h-5 w-5 animate-spin text-white" />
-                    : <Camera className="h-5 w-5 text-white" />
-                  }
-                </span>
+                <X className="h-4 w-4" />
               </button>
-              <input ref={avatarInputRef} type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} />
-              <span className="text-[10px] text-[#7a756d]">クリックで変更</span>
+              <h2 className="text-sm font-semibold text-[#ece8e1]">プロフィールを編集</h2>
+              <button
+                type="submit"
+                disabled={isPending || uploadingAvatar}
+                className="inline-flex h-8 items-center rounded-full bg-[#ece8e1] px-5 text-xs font-semibold text-[#0a0a0b] transition hover:bg-white disabled:opacity-40"
+              >
+                {isPending ? <Loader2 className="h-3 w-3 animate-spin" /> : "保存"}
+              </button>
             </div>
 
-            {/* Fields */}
-            <div className="flex-1 space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">表示名</label>
-                <input name="display_name" type="text" defaultValue={profile?.display_name ?? ""} placeholder="あなたの名前" className={inputClass} />
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">ユーザーID（@ハンドル）</label>
-                <div className="relative">
-                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm text-[#7a756d]">@</span>
-                  <input name="username" type="text" defaultValue={profile?.username ?? ""} placeholder="your_id" className={`${inputClass} pl-7`} />
-                </div>
-                <p className="text-[10px] text-[#5c5852]">3〜20文字、英小文字・数字・_のみ</p>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">メイン機材</label>
-                <input ref={gearInputRef} name="gear" type="text" defaultValue={profile?.gear ?? ""} placeholder="例: Sony α7IV + 50mm f/1.4" className={inputClass} />
-                {cameraModels.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {cameraModels.map((model) => (
-                      <button
-                        key={model}
-                        type="button"
-                        onClick={() => { if (gearInputRef.current) gearInputRef.current.value = model; }}
-                        className="rounded-full border border-white/15 px-2.5 py-0.5 text-[10px] text-[#7a756d] transition hover:border-white/30 hover:text-[#ece8e1]"
-                      >
-                        {model}
-                      </button>
-                    ))}
+            {/* Scrollable body */}
+            <div className="flex-1 overflow-y-auto">
+              {/* Avatar section */}
+              <div className="flex flex-col items-center gap-3 bg-gradient-to-b from-[#111113] to-[#0f0f11] py-8">
+                <div
+                  className="group relative cursor-pointer"
+                  style={{ width: 104, height: 104 }}
+                  onClick={() => avatarInputRef.current?.click()}
+                >
+                  {/* Image container — relative so Image fill clips correctly */}
+                  <div className="relative h-full w-full overflow-hidden rounded-full bg-[#1c1c1f] ring-2 ring-white/15 transition group-hover:ring-[#d4b16a]/50">
+                    {avatarPreview
+                      ? <Image src={avatarPreview} alt="avatar" fill className="object-cover" sizes="104px" unoptimized />
+                      : <div className="flex h-full w-full items-center justify-center text-3xl font-light text-[#7a756d]">{initial}</div>
+                    }
                   </div>
-                )}
+                  {/* Hover overlay */}
+                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition group-hover:opacity-100">
+                    {uploadingAvatar
+                      ? <Loader2 className="h-5 w-5 animate-spin text-white" />
+                      : <Camera className="h-5 w-5 text-white" />
+                    }
+                  </div>
+                  {/* Camera badge */}
+                  <div className="absolute bottom-0.5 right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0f0f11] bg-[#d4b16a]">
+                    <Camera className="h-3.5 w-3.5 text-[#0a0a0b]" />
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => avatarInputRef.current?.click()}
+                  className="text-xs font-medium text-[#d4b16a] transition hover:text-[#e0c07a]"
+                >
+                  写真を変更
+                </button>
+                <input ref={avatarInputRef} type="file" accept="image/*" className="sr-only" onChange={handleAvatarChange} />
               </div>
-              <div className="space-y-1.5">
-                <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">自己紹介</label>
-                <textarea name="bio" rows={3} defaultValue={profile?.bio ?? ""} placeholder="撮影スタイルや活動拠点など" className={`${inputClass} resize-none`} />
+
+              {/* Fields */}
+              <div className="divide-y divide-white/[0.06]">
+                <div className="px-6 py-4">
+                  <label className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">表示名</label>
+                  <input
+                    name="display_name"
+                    type="text"
+                    defaultValue={profile?.display_name ?? ""}
+                    placeholder="あなたの名前"
+                    className="w-full bg-transparent text-sm text-[#ece8e1] placeholder-[#3e3a36] outline-none"
+                  />
+                </div>
+
+                <div className="px-6 py-4">
+                  <label className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">ユーザーID</label>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-sm text-[#4a4642]">@</span>
+                    <input
+                      name="username"
+                      type="text"
+                      defaultValue={profile?.username ?? ""}
+                      placeholder="your_id"
+                      className="flex-1 bg-transparent text-sm text-[#ece8e1] placeholder-[#3e3a36] outline-none"
+                    />
+                  </div>
+                  <p className="mt-2 text-[10px] text-[#3e3a36]">3〜20文字、英小文字・数字・_のみ</p>
+                </div>
+
+                <div className="px-6 py-4">
+                  <label className="mb-2 block text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">メイン機材</label>
+                  <input
+                    ref={gearInputRef}
+                    name="gear"
+                    type="text"
+                    defaultValue={profile?.gear ?? ""}
+                    placeholder="例: Sony α7IV + 50mm f/1.4"
+                    className="w-full bg-transparent text-sm text-[#ece8e1] placeholder-[#3e3a36] outline-none"
+                  />
+                  {cameraModels.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {cameraModels.map((model) => (
+                        <button
+                          key={model}
+                          type="button"
+                          onClick={() => { if (gearInputRef.current) gearInputRef.current.value = model; }}
+                          className="rounded-full border border-white/10 px-2.5 py-0.5 text-[10px] text-[#7a756d] transition hover:border-[#d4b16a]/40 hover:text-[#d4b16a]"
+                        >
+                          {model}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="px-6 py-4">
+                  <div className="mb-2 flex items-center justify-between">
+                    <label className="text-[10px] font-medium uppercase tracking-widest text-[#7a756d]">自己紹介</label>
+                    <span className={`text-[10px] transition ${bioLength >= 140 ? "text-[#d4b16a]" : "text-[#3e3a36]"}`}>
+                      {bioLength}/160
+                    </span>
+                  </div>
+                  <textarea
+                    name="bio"
+                    rows={4}
+                    defaultValue={profile?.bio ?? ""}
+                    placeholder="撮影スタイルや活動拠点など"
+                    maxLength={160}
+                    onChange={(e) => setBioLength(e.target.value.length)}
+                    className="w-full resize-none bg-transparent text-sm leading-relaxed text-[#ece8e1] placeholder-[#3e3a36] outline-none"
+                  />
+                </div>
               </div>
 
               {state.error && (
-                <p className="rounded-lg border-2 border-red-500/30 bg-red-500/10 px-4 py-3 text-xs text-red-300">{state.error}</p>
+                <div className="mx-6 my-4 rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-xs text-red-300">
+                  {state.error}
+                </div>
               )}
 
-              <div className="flex gap-3">
-                <button type="submit" disabled={isPending || uploadingAvatar}
-                  className="inline-flex items-center gap-2 rounded-lg border-2 border-white/10 px-4 py-2 text-xs font-medium text-[#ece8e1] transition hover:bg-white/10 disabled:opacity-40">
-                  {isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />}
-                  保存
-                </button>
-                <button type="button" onClick={handleCancel}
-                  className="inline-flex items-center gap-2 rounded-lg border-2 border-white/10 px-4 py-2 text-xs font-medium text-[#7a756d] transition hover:bg-white/5">
-                  <X className="h-3.5 w-3.5" />
-                  キャンセル
-                </button>
-              </div>
+              <div className="h-6" />
             </div>
           </form>
-        )}
+        </div>
+      )}
+
+      {/* ── Profile Header ── */}
+      <div className="border-b-2 border-white/10 px-4 py-8 sm:px-8">
+        <div className="flex flex-col items-center gap-5">
+          <ProfileHeader
+            profileId={profile?.id ?? ""}
+            avatarUrl={profile?.avatar_url ?? null}
+            displayName={profile?.display_name ?? null}
+            username={profile?.username ?? null}
+            bio={profile?.bio ?? null}
+            photoCount={photos.length}
+            followerCount={followerCount}
+            followingCount={followingCount}
+          />
+
+          {/* アクションボタン */}
+          <div className="flex flex-wrap justify-center gap-3">
+            <button
+              type="button"
+              onClick={() => setEditing(true)}
+              className="inline-flex items-center gap-2 rounded-lg border-2 border-white/10 px-4 py-1.5 text-xs font-medium text-[#ece8e1] transition hover:bg-white/10"
+            >
+              <Pencil className="h-3 w-3" />
+              プロフィールを編集
+            </button>
+            <SignOutButton>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1.5 rounded-lg border-2 border-white/10 px-4 py-1.5 text-xs font-medium text-[#7a756d] transition hover:bg-white/10 hover:text-[#ece8e1] md:hidden"
+              >
+                <LogOut className="h-3 w-3" />
+                ログアウト
+              </button>
+            </SignOutButton>
+          </div>
+        </div>
       </div>
 
       {/* ── Photos ── */}

@@ -2,10 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  X, ImagePlus, Loader2, CheckCircle, Trash2, ChevronDown, ChevronUp,
+  X, ImagePlus, Loader2, CheckCircle, ChevronDown, ChevronUp,
 } from "lucide-react";
 import { uploadPhoto } from "@/app/actions/photo";
-import { UpgradeModal } from "@/components/upgrade-modal";
 
 const MAX_FREE_BYTES = 10 * 1024 * 1024;
 const TARGET_BYTES = 1.5 * 1024 * 1024;
@@ -176,7 +175,7 @@ type Props = { open: boolean; onClose: () => void };
 
 export function UploadModal({ open, onClose }: Props) {
   const [items, setItems] = useState<UploadItem[]>([]);
-  const [showUpgrade, setShowUpgrade] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
   const previewUrlsRef = useRef<Map<string, string>>(new Map());
 
   const updateItem = useCallback((id: string, patch: Partial<UploadItem>) => {
@@ -204,11 +203,8 @@ export function UploadModal({ open, onClose }: Props) {
     }
   }, [items, handleClose]);
 
-  const onFilesChange = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files ?? []);
-    e.target.value = "";
+  const processFiles = useCallback((files: File[]) => {
     if (!files.length) return;
-
     setItems((prev) => {
       const remaining = MAX_ITEMS - prev.length;
       const allowed = files.slice(0, remaining);
@@ -256,6 +252,18 @@ export function UploadModal({ open, onClose }: Props) {
     });
   }, []);
 
+  const onFilesChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    processFiles(files);
+  }, [processFiles]);
+
+  const onDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    processFiles(Array.from(e.dataTransfer.files));
+  }, [processFiles]);
+
   const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -286,20 +294,11 @@ export function UploadModal({ open, onClose }: Props) {
         if (item.shotAt) fd.append("shotAt", item.shotAt);
 
         const result = await uploadPhoto(fd);
-        if (result.error?.includes("Proプランへのアップグレードが必要")) {
-          setShowUpgrade(true);
-          setItems((s) => s.map((it) => it.id !== item.id ? it : {
-            ...it,
-            status: "ready",
-            error: null,
-          }));
-        } else {
-          setItems((s) => s.map((it) => it.id !== item.id ? it : {
-            ...it,
-            status: result.error ? "error" : "done",
-            error: result.error ?? null,
-          }));
-        }
+        setItems((s) => s.map((it) => it.id !== item.id ? it : {
+          ...it,
+          status: result.error ? "error" : "done",
+          error: result.error ?? null,
+        }));
       } catch (err) {
         setItems((s) => s.map((it) => it.id !== item.id ? it : {
           ...it,
@@ -312,191 +311,208 @@ export function UploadModal({ open, onClose }: Props) {
 
   if (!open) return null;
 
-  if (showUpgrade) {
-    return <UpgradeModal open onClose={() => setShowUpgrade(false)} />;
-  }
-
   const anyBusy = items.some((it) => it.status === "processing" || it.status === "uploading");
   const readyCount = items.filter((it) => it.status === "ready").length;
-  const inputCls = "rounded-lg border border-white/10 bg-transparent px-2.5 py-1.5 text-sm text-[#ece8e1] placeholder-[#7a756d] outline-none transition focus:border-white/30";
+  const isEmpty = items.length === 0;
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-md"
+      className="fixed inset-0 z-[100] flex items-end justify-center p-0 sm:items-center sm:p-4"
+      style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
       onClick={(e) => { if (e.target === e.currentTarget) handleClose(); }}
     >
-      <div className="relative flex w-full max-w-2xl flex-col rounded-2xl border border-white/10 bg-[#0a0a0b] shadow-2xl" style={{ maxHeight: "90dvh" }}>
-        {/* Header */}
-        <div className="flex flex-shrink-0 items-center justify-between border-b border-white/10 px-6 py-4">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-[#ece8e1]">
-            新しい投稿
+      <div
+        className={`relative flex w-full flex-col overflow-hidden rounded-t-3xl border bg-[#0d0d0f] shadow-2xl transition-colors duration-150 sm:rounded-2xl ${isDragging ? "border-[#d4b16a]/40" : "border-white/[0.07]"}`}
+        style={{ maxHeight: "92dvh", maxWidth: isEmpty ? "460px" : "540px" }}
+      >
+        {/* ── Header ── */}
+        <div className="flex shrink-0 items-center justify-between px-5 py-4">
+          <div className="flex items-center gap-2.5">
+            <span className="text-sm font-semibold text-[#ece8e1]">新しい投稿</span>
             {items.length > 0 && (
-              <span className="ml-2 text-[#7a756d]">({items.length}/{MAX_ITEMS})</span>
+              <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[11px] text-[#5c5852]">
+                {items.length} / {MAX_ITEMS}
+              </span>
             )}
-          </h2>
+          </div>
           <button
             type="button"
             onClick={handleClose}
-            className="text-[#7a756d] transition-colors hover:text-[#ece8e1]"
+            className="flex h-7 w-7 items-center justify-center rounded-full bg-white/[0.06] text-[#7a756d] transition hover:bg-white/10 hover:text-[#ece8e1]"
           >
-            <X className="h-5 w-5" />
+            <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-6 py-4">
-            {/* ファイル追加エリア */}
-            {items.length < MAX_ITEMS && (
-              <label className="flex cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-dashed border-white/10 py-5 transition hover:border-white/20">
-                <ImagePlus className="h-5 w-5 text-[#7a756d]" />
-                <span className="text-xs text-[#7a756d]">
-                  クリックして画像を追加（最大{MAX_ITEMS}枚・あと{MAX_ITEMS - items.length}枚）
-                </span>
-                <input
-                  type="file"
-                  accept="image/*,.heic,.heif"
-                  multiple
-                  className="sr-only"
-                  onChange={onFilesChange}
-                  disabled={anyBusy}
-                />
-              </label>
-            )}
+        {isEmpty ? (
+          /* ── ドロップゾーン ── */
+          <label
+            className={`mx-4 mb-5 flex cursor-pointer flex-col items-center justify-center gap-5 rounded-2xl border-2 border-dashed py-16 transition-all ${
+              isDragging
+                ? "border-[#d4b16a]/50 bg-[#d4b16a]/[0.03]"
+                : "border-white/[0.07] hover:border-white/[0.13] hover:bg-white/[0.015]"
+            }`}
+            onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
+            onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsDragging(false); }}
+            onDrop={onDrop}
+          >
+            <div className={`flex h-16 w-16 items-center justify-center rounded-2xl transition-colors ${isDragging ? "bg-[#d4b16a]/15 text-[#d4b16a]" : "bg-white/[0.05] text-[#4a4642]"}`}>
+              <ImagePlus className="h-8 w-8" strokeWidth={1.5} />
+            </div>
+            <div className="text-center">
+              <p className="text-[15px] font-medium text-[#ece8e1]">
+                {isDragging ? "ここにドロップ" : "写真をアップロード"}
+              </p>
+              {!isDragging && (
+                <p className="mt-1.5 text-xs text-[#3d3a36]">
+                  ドラッグ＆ドロップ、またはクリックして選択
+                </p>
+              )}
+            </div>
+            <p className="text-[11px] text-[#2a2826]">JPEG · PNG · HEIC · 最大 {MAX_ITEMS} 枚</p>
+            <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" onChange={onFilesChange} />
+          </label>
+        ) : (
+          /* ── ファイルリスト ── */
+          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-4 pb-2">
 
-            {/* 写真カード */}
-            {items.map((item) => (
-              <div key={item.id} className="rounded-xl border border-white/10 overflow-hidden">
-                <div className="flex gap-3 p-3">
-                  {/* サムネイル */}
-                  <div className="relative h-20 w-20 flex-shrink-0 overflow-hidden rounded-lg bg-[#1a1a1b]">
-                    {item.preview ? (
-                      <img src={item.preview} alt="" className="h-full w-full object-cover" />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center">
-                        <Loader2 className="h-5 w-5 animate-spin text-[#7a756d]" />
-                      </div>
-                    )}
-                    {item.status === "uploading" && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/60">
-                        <Loader2 className="h-6 w-6 animate-spin text-white" />
-                      </div>
-                    )}
-                    {item.status === "done" && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-                        <CheckCircle className="h-6 w-6 text-green-400" />
-                      </div>
-                    )}
-                  </div>
-
-                  {/* 右側 */}
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={item.title}
-                        onChange={(e) => updateItem(item.id, { title: e.target.value })}
-                        placeholder="タイトル（任意）"
-                        className={`flex-1 ${inputCls}`}
-                        disabled={item.status === "uploading" || item.status === "done"}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => removeItem(item.id)}
-                        disabled={item.status === "uploading"}
-                        className="flex-shrink-0 text-[#7a756d] transition-colors hover:text-red-400 disabled:opacity-40"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
-                    </div>
-
-                    {/* EXIF サマリー */}
-                    {exifSummary(item.fields) && (
-                      <p className="truncate font-mono text-[10px] text-[#7a756d]">
-                        {exifSummary(item.fields)}
-                      </p>
-                    )}
-
-                    {/* EXIF 編集トグル */}
-                    {item.status === "ready" && (
-                      <button
-                        type="button"
-                        onClick={() => updateItem(item.id, { showExifEdit: !item.showExifEdit })}
-                        className="flex items-center gap-1 text-[10px] text-[#7a756d] hover:text-[#ece8e1] w-fit"
-                      >
-                        {item.showExifEdit ? "EXIFを閉じる" : "EXIFを編集"}
-                        {item.showExifEdit
-                          ? <ChevronUp className="h-3 w-3" />
-                          : <ChevronDown className="h-3 w-3" />}
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* EXIF 編集 */}
-                {item.showExifEdit && item.status === "ready" && (
-                  <div className="border-t border-white/10 px-3 pb-3 pt-2">
-                    <div className="grid grid-cols-3 gap-2">
-                      {(
-                        [
-                          ["メーカー", "make"], ["モデル", "model"], ["絞り", "fNumber"],
-                          ["シャッター", "shutter"], ["ISO", "iso"], ["焦点距離", "focalLength"],
-                        ] as [string, keyof ExifFields][]
-                      ).map(([label, key]) => (
-                        <div key={key} className="flex flex-col gap-0.5">
-                          <label className="text-[9px] uppercase tracking-widest text-[#7a756d]">
-                            {label}
-                          </label>
-                          <input
-                            type="text"
-                            value={item.fields[key]}
-                            onChange={(e) =>
-                              updateItem(item.id, { fields: { ...item.fields, [key]: e.target.value } })
-                            }
-                            className={inputCls}
-                          />
+              {items.map((item) => (
+                <div
+                  key={item.id}
+                  className={`overflow-hidden rounded-2xl border transition-colors ${item.status === "error" ? "border-red-500/20 bg-red-500/[0.03]" : "border-white/[0.06] bg-[#111113]"}`}
+                >
+                  <div className="flex gap-3.5 p-3.5">
+                    {/* サムネイル */}
+                    <div className="relative h-[76px] w-[76px] shrink-0 overflow-hidden rounded-xl bg-[#1a1a1c]">
+                      {item.preview
+                        ? <img src={item.preview} alt="" className="h-full w-full object-cover" />
+                        : <div className="flex h-full w-full items-center justify-center"><Loader2 className="h-4 w-4 animate-spin text-[#4a4642]" /></div>
+                      }
+                      {(item.status === "uploading" || item.status === "processing") && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/55 backdrop-blur-[2px]">
+                          <Loader2 className="h-5 w-5 animate-spin text-white" />
                         </div>
-                      ))}
+                      )}
+                      {item.status === "done" && (
+                        <div className="absolute inset-0 flex items-center justify-center bg-emerald-950/70">
+                          <CheckCircle className="h-6 w-6 text-emerald-400" />
+                        </div>
+                      )}
+                    </div>
+
+                    {/* 右側 */}
+                    <div className="flex min-w-0 flex-1 flex-col justify-between gap-2">
+                      {/* タイトル + 削除 */}
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={item.title}
+                          onChange={(e) => updateItem(item.id, { title: e.target.value })}
+                          placeholder="タイトルを追加"
+                          disabled={item.status !== "ready"}
+                          className="min-w-0 flex-1 bg-transparent text-sm text-[#ece8e1] placeholder-[#2e2c2a] outline-none disabled:opacity-50"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => removeItem(item.id)}
+                          disabled={item.status === "uploading" || item.status === "processing"}
+                          className="shrink-0 rounded-full p-1 text-[#333] transition hover:bg-white/[0.06] hover:text-[#ece8e1] disabled:opacity-40"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+
+                      {/* EXIF ピル */}
+                      {(item.fields.model || item.fields.make) && (
+                        <div className="flex flex-wrap gap-1">
+                          <span className="rounded-full bg-white/[0.05] px-2 py-0.5 text-[10px] text-[#7a756d]">
+                            {item.fields.model || item.fields.make}
+                          </span>
+                          {[
+                            item.fields.shutter,
+                            item.fields.fNumber,
+                            item.fields.iso && `ISO ${item.fields.iso}`,
+                            item.fields.focalLength && `${item.fields.focalLength}mm`,
+                          ].filter(Boolean).map((v, i) => (
+                            <span key={i} className="rounded-full bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-[#3d3a36]">{v}</span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </div>
-                )}
 
-                {/* エラー */}
-                {item.error && (
-                  <div className="border-t border-red-500/20 bg-red-500/10 px-3 py-2 text-xs text-red-300">
-                    {item.error}
-                  </div>
-                )}
+                  {/* EXIF 編集 */}
+                  {item.status === "ready" && (
+                    <>
+                      <div className="border-t border-white/[0.04] px-3.5 py-2">
+                        <button
+                          type="button"
+                          onClick={() => updateItem(item.id, { showExifEdit: !item.showExifEdit })}
+                          className="flex items-center gap-1 text-[10px] text-[#2e2c2a] transition hover:text-[#7a756d]"
+                        >
+                          {item.showExifEdit ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
+                          EXIF を{item.showExifEdit ? "閉じる" : "編集"}
+                        </button>
+                      </div>
+                      {item.showExifEdit && (
+                        <div className="border-t border-white/[0.04] px-3.5 pb-3.5 pt-3">
+                          <div className="grid grid-cols-3 gap-2">
+                            {([
+                              ["メーカー", "make"], ["モデル", "model"], ["絞り", "fNumber"],
+                              ["シャッター", "shutter"], ["ISO", "iso"], ["焦点距離 mm", "focalLength"],
+                            ] as [string, keyof ExifFields][]).map(([label, key]) => (
+                              <div key={key}>
+                                <p className="mb-1 text-[9px] uppercase tracking-wider text-[#2a2826]">{label}</p>
+                                <input
+                                  type="text"
+                                  value={item.fields[key]}
+                                  onChange={(e) => updateItem(item.id, { fields: { ...item.fields, [key]: e.target.value } })}
+                                  className="w-full rounded-lg border border-white/[0.06] bg-[#0a0a0c] px-2 py-1.5 text-[11px] text-[#ece8e1] outline-none transition focus:border-white/15"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </>
+                  )}
 
-                {/* サイズ警告 */}
-                {item.sizeAlert && item.status === "ready" && (
-                  <div className="border-t border-white/10 bg-[#1a1a1b] px-3 py-2 text-xs text-[#ece8e1]">
-                    Proプランで原寸アップロードが可能になります
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+                  {item.error && (
+                    <p className="px-3.5 pb-3 text-xs text-red-400">{item.error}</p>
+                  )}
+                </div>
+              ))}
 
-          {/* Footer */}
-          {items.length > 0 && (
-            <div className="flex-shrink-0 border-t border-white/10 px-6 py-4">
+              {/* さらに追加 */}
+              {items.length < MAX_ITEMS && (
+                <label className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-white/[0.06] px-4 py-3 transition hover:border-white/10 disabled:opacity-40">
+                  <ImagePlus className="h-4 w-4 shrink-0 text-[#2e2c2a]" />
+                  <span className="text-xs text-[#2e2c2a]">さらに追加 — あと {MAX_ITEMS - items.length} 枚</span>
+                  <input type="file" accept="image/*,.heic,.heif" multiple className="sr-only" onChange={onFilesChange} disabled={anyBusy} />
+                </label>
+              )}
+            </div>
+
+            {/* ── Footer ── */}
+            <div className="shrink-0 px-4 py-4">
               <button
                 type="submit"
                 disabled={anyBusy || readyCount === 0}
-                className="w-full rounded-xl border border-white/10 py-3 text-xs font-semibold uppercase tracking-widest text-[#ece8e1] transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-40"
+                className="w-full rounded-2xl bg-[#ece8e1] py-3.5 text-sm font-semibold text-[#0a0a0b] transition hover:bg-white disabled:cursor-not-allowed disabled:opacity-20"
               >
                 {anyBusy ? (
                   <span className="flex items-center justify-center gap-2">
                     <Loader2 className="h-4 w-4 animate-spin" />
-                    処理中...
+                    アップロード中...
                   </span>
                 ) : (
-                  `${readyCount}枚を投稿する`
+                  `${readyCount} 枚を投稿する`
                 )}
               </button>
             </div>
-          )}
-        </form>
+          </form>
+        )}
       </div>
     </div>
   );

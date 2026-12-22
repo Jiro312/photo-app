@@ -308,20 +308,20 @@ export function FeedClient({
   const tabBar = myProfileId !== null && (
     <div
       className="pointer-events-none fixed inset-x-0 z-10 flex justify-center md:left-[72px]"
-      style={{ top: "calc(44px + env(safe-area-inset-top) + 8px)" }}
+      style={{ top: "calc(44px + env(safe-area-inset-top) + 10px)" }}
     >
-      <div className="pointer-events-auto inline-flex gap-1 rounded-full border border-white/15 bg-black/60 p-1 backdrop-blur-md">
+      <div className="pointer-events-auto inline-flex gap-0.5 rounded-full border border-white/10 bg-black/70 p-1 shadow-lg backdrop-blur-md">
         <button
           type="button"
           onClick={() => switchTab("all")}
-          className={`rounded-full px-4 py-1 text-xs font-medium transition ${tab === "all" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+          className={`rounded-full px-4 py-1.5 text-[11px] font-medium transition ${tab === "all" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
         >
           全員
         </button>
         <button
           type="button"
           onClick={() => switchTab("following")}
-          className={`rounded-full px-4 py-1 text-xs font-medium transition ${tab === "following" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
+          className={`rounded-full px-4 py-1.5 text-[11px] font-medium transition ${tab === "following" ? "bg-white/15 text-[#ece8e1]" : "text-[#7a756d] hover:text-[#ece8e1]"}`}
         >
           フォロー中
         </button>

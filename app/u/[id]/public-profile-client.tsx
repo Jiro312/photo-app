@@ -11,7 +11,7 @@ import type { PickedPhoto } from "@/app/actions/pick";
 import { toggleFollow } from "@/app/actions/follow";
 
 // ── Album helpers ────────────────────────────────────────────
-type AlbumPhoto = { id: string; imageUrl: string | null; title: string | null; camera_model: string | null; width: number | null; height: number | null };
+type AlbumPhoto = { id: string; imageUrl: string | null; title: string | null; camera_model: string | null; width: number | null; height: number | null; shutter_speed: string | null; f_number: number | null; iso: number | null; focal_length_mm: number | null };
 type Album = { cameraModel: string; photos: AlbumPhoto[] };
 
 const STACK_MAX = 5;
@@ -119,34 +119,34 @@ function AlbumStack({ album, onOpen, cardW }: { album: Album; onOpen: (i: number
   );
 }
 
-// ── Masonry View ─────────────────────────────────────────────
+// ── Grid View ────────────────────────────────────────────────
 function MasonryView({ photos, base, onOpen }: {
   photos: ProfilePhoto[];
   base: string | undefined;
   onOpen: (i: number) => void;
 }) {
   return (
-    <div className="columns-2 gap-3 px-4 py-6 sm:columns-3 sm:px-6 lg:columns-4 xl:columns-5">
+    <div className="grid grid-cols-3 gap-0.5 lg:grid-cols-4 xl:grid-cols-5">
       {photos.map((p, i) => {
         const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
-        const aspect = p.width && p.height ? `${p.width} / ${p.height}` : "3 / 4";
         return (
-          <div key={p.id} className="break-inside-avoid mb-3">
+          <div key={p.id}>
             <button
               type="button"
               onClick={() => onOpen(i)}
-              className="w-full rounded-xl bg-white p-2 pb-3 shadow-md transition-all duration-200 hover:scale-[1.02] hover:shadow-xl"
+              className="group relative block w-full aspect-square overflow-hidden bg-[#1a1a1b] transition-opacity hover:opacity-85"
             >
-              <div className="relative w-full overflow-hidden rounded-sm bg-[#e8e4df]" style={{ aspectRatio: aspect }}>
-                {url ? (
-                  <Image src={url} alt={p.title ?? "photo"} fill sizes="(min-width:1280px) 20vw, (min-width:1024px) 25vw, (min-width:640px) 33vw, 50vw" className="object-cover" />
-                ) : (
-                  <div className="flex h-full items-center justify-center text-[#aaa]">—</div>
-                )}
-              </div>
-              <div className="mt-2 px-1">
-                <PolaroidCaption model={p.camera_model} specs={buildSpecs(p)} />
-              </div>
+              {url ? (
+                <Image
+                  src={url}
+                  alt={p.title ?? "photo"}
+                  fill
+                  sizes="(min-width:1280px) 18vw, (min-width:1024px) 22vw, 33vw"
+                  className="object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center text-[#555]">—</div>
+              )}
             </button>
           </div>
         );
@@ -250,7 +250,7 @@ function PhotoSection({ photos, pickedPhotos, posterId, posterName, posterAvatar
       const url = p.cdn_url ?? (p.storage_path ? `${base}/storage/v1/object/public/photos/${p.storage_path}` : null);
       const key = p.camera_model ?? "その他";
       if (!map.has(key)) map.set(key, []);
-      map.get(key)!.push({ id: p.id, imageUrl: url, title: p.title, camera_model: p.camera_model, width: p.width, height: p.height });
+      map.get(key)!.push({ id: p.id, imageUrl: url, title: p.title, camera_model: p.camera_model, width: p.width, height: p.height, shutter_speed: p.shutter_speed, f_number: p.f_number, iso: p.iso, focal_length_mm: p.focal_length_mm });
     }
     return [...map.entries()]
       .sort((a, b) => b[1].length - a[1].length)
@@ -258,7 +258,7 @@ function PhotoSection({ photos, pickedPhotos, posterId, posterName, posterAvatar
   }, [photos, base]);
 
   function openAlbum(album: Album, i: number) {
-    setLbAlbum(album.photos.map((p) => ({ id: p.id, imageUrl: p.imageUrl, title: p.title, camera_model: p.camera_model, specs: "", width: p.width, height: p.height })));
+    setLbAlbum(album.photos.map((p) => ({ id: p.id, imageUrl: p.imageUrl, title: p.title, camera_model: p.camera_model, specs: buildSpecs(p), width: p.width, height: p.height })));
     setLbIndex(i);
   }
 

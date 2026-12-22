@@ -103,7 +103,7 @@ function Stat({
   const content = (
     <div className="flex flex-col items-center gap-0.5">
       <span className="text-sm font-bold text-[#ece8e1] sm:text-base">{value.toLocaleString()}</span>
-      <span className="text-[11px] text-[#7a756d]">{label}</span>
+      <span className="whitespace-nowrap text-[11px] text-[#7a756d]">{label}</span>
     </div>
   );
 
@@ -186,7 +186,7 @@ export function ProfileHeader({
               )}
             </div>
 
-            <div className="flex gap-5 sm:gap-8">
+            <div className="flex items-center gap-4 sm:gap-5">
               <Stat label="投稿" value={photoCount} />
               <Stat label="フォロワー" value={followerCount} onClick={() => openModal("followers")} />
               <Stat label="フォロー" value={followingCount} onClick={() => openModal("following")} />

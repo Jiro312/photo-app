@@ -1,34 +1,27 @@
 "use client";
 import Link from "next/link";
-import { BarChart3, Bell, Home, LogOut, Search, SquarePlus, UserRound } from "lucide-react";
+import { Bell, Home, LogOut, Search, SquarePlus, UserRound } from "lucide-react";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { SignInButton, SignOutButton, useAuth, useClerk } from "@clerk/nextjs";
 import { UploadModal } from "@/components/upload-modal";
-import { UpgradeModal } from "@/components/upgrade-modal";
 import { NotificationsPanel } from "@/components/notifications-panel";
-import { getMyPlanInfo } from "@/app/actions/profile";
 import { getUnreadCount } from "@/app/actions/notifications";
 
 const navLinks = [
-  { href: "/", label: "ホーム", labelEn: "HOME", Icon: Home },
-  { href: "/portfolio", label: "検索", labelEn: "SEARCH", Icon: Search },
-  { href: "/analytics", label: "分析", labelEn: "ANALYZE", Icon: BarChart3 },
+  { href: "/", label: "ホーム", Icon: Home },
+  { href: "/portfolio", label: "検索", Icon: Search },
 ] as const;
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
   const { isSignedIn } = useAuth();
   const { openSignIn } = useClerk();
-  const [planInfo, setPlanInfo] = useState<{ plan: string; photoCount: number; maxPhotos: number | null } | null>(null);
-
   useEffect(() => {
     if (isSignedIn) {
-      getMyPlanInfo().then((info) => setPlanInfo(info));
       getUnreadCount().then(setUnreadCount);
     } else {
       setUnreadCount(0);
@@ -45,11 +38,7 @@ export function SiteHeader() {
       openSignIn();
       return;
     }
-    if (planInfo && planInfo.plan === "free" && planInfo.maxPhotos !== null && planInfo.photoCount >= planInfo.maxPhotos) {
-      setIsUpgradeOpen(true);
-    } else {
-      setIsModalOpen(true);
-    }
+    setIsModalOpen(true);
   }
 
   const sidebarItem = (isActive: boolean) =>
@@ -63,8 +52,7 @@ export function SiteHeader() {
   return (
     <>
       <UploadModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
-      <UpgradeModal open={isUpgradeOpen} onClose={() => setIsUpgradeOpen(false)} />
-      {showNotifications && <NotificationsPanel onClose={() => setShowNotifications(false)} />}
+{showNotifications && <NotificationsPanel onClose={() => setShowNotifications(false)} />}
 
       {/* Mobile: Top header */}
       <header
@@ -99,7 +87,7 @@ export function SiteHeader() {
           const isActive = pathname === href;
           return (
             <Link key={href} href={href} aria-label={label} className={mobileItem(isActive)}>
-              <Icon className="h-6 w-6" strokeWidth={isActive ? 2.5 : 1.5} fill={isActive ? "black" : "none"} />
+              <Icon className="h-6 w-6" strokeWidth={isActive ? 2 : 1.5} fill={isActive ? "currentColor" : "none"} />
             </Link>
           );
         })}
@@ -110,8 +98,8 @@ export function SiteHeader() {
           <Link href="/profile" aria-label="プロフィール" className={mobileItem(pathname === "/profile")}>
             <UserRound
               className="h-6 w-6"
-              strokeWidth={pathname === "/profile" ? 2.5 : 1.5}
-              fill={pathname === "/profile" ? "black" : "none"}
+              strokeWidth={pathname === "/profile" ? 2 : 1.5}
+              fill={pathname === "/profile" ? "currentColor" : "none"}
             />
           </Link>
         ) : (
